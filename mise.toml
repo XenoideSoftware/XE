@@ -1,0 +1,4 @@
+[tools]
+cmake = "latest"
+conan = "latest"
+uv = "latest"
