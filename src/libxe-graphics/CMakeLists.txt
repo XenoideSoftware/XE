@@ -1,10 +1,6 @@
 
-find_package(Microsoft.GSL CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
-find_package(glfw3 CONFIG REQUIRED)
 find_package(glaze CONFIG REQUIRED)
-find_package(Backport CONFIG REQUIRED)
-find_package(tl-expected CONFIG REQUIRED)
 
 set (target "libxe-graphics")
 
@@ -74,8 +70,4 @@ target_link_libraries (${target}
 	PUBLIC glaze::gl
 	
 	PUBLIC fmt::fmt
-	PUBLIC glfw
-	PUBLIC Backport::Backport
-	PUBLIC Microsoft.GSL::GSL
-	PUBLIC tl::expected
 )

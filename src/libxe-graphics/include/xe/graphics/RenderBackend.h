@@ -11,10 +11,6 @@ namespace xe {
     /**
      * @brief render device dispatch table
      * Allows to abstract away the underlying graphics API without resorting to polymorphism.
-     * All handle-typed fields use the phantom-typed aliases from xe::types, so cross-resource
-     * mix-ups (e.g. destroying a TextureHandle via destroyBuffer) are compile-time errors.
-     * Factory entry points return tl::expected<..., BackendError> so that failure modes are
-     * explicit at the call site and the backend layer can remain exception-free.
      */
     struct RenderDeviceBackendVTable {
         tl::expected<RenderDeviceBackendContext *, BackendError> (*createContext)() = nullptr;

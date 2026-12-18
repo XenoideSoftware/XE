@@ -23,12 +23,12 @@ class xeRecipe(ConanFile):
     }
 
     default_options = {
-        "with_tests": False,
-        "with_renderer_gl": False,
+        "with_tests": True,
+        "with_renderer_gl": True,
         "with_renderer_vk": False,
-        "with_tool_ktxc": False,
-        "with_tool_gltfc": False,
-        "with_tool_gltfv": False,
+        "with_tool_ktxc": True,
+        "with_tool_gltfc": True,
+        "with_tool_gltfv": True,
     }
 
     # Sources are located in the same place as this recipe, copy them to the recipe
@@ -50,9 +50,6 @@ class xeRecipe(ConanFile):
             self.requires("cxxopts/3.3.1")
 
         self.requires("fmt/[>=11 <12]")
-        self.requires("ms-gsl/4.2.0")
-        self.requires("backport-cpp/1.2.0@xenoide/xenoide")
-        self.requires("tl-expected/1.2.0")
         self.requires("gsl-lite/1.1.0")
 
         if self.options.get_safe("with_renderer_vk"):
