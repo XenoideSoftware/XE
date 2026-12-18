@@ -60,7 +60,8 @@ class xeRecipe(ConanFile):
             self.requires("glazed/1.0.0", options={"language": "both", "apis": "gl:4.6,gles2:3.2,gl_compat:2.1"})
 
         if self.options.get_safe("with_tool_ktxc"):
-            self.requires("ktx/4.4.2")
+            # BinomialLLC/basis_universal
+            # TODO: Implement a custom C++ ktx2 serializer / deserializer
             self.requires("devil/1.8.0")
 
         if self.options.get_safe("with_tool_gltfc"):
