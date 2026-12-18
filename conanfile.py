@@ -57,7 +57,7 @@ class xeRecipe(ConanFile):
 
         if self.options.get_safe("with_renderer_gl"):
             self.requires("glfw/3.4")
-            self.requires("glazed/1.0.0@xenoide/xenoide", options={"language": "both", "apis": "gl:4.6,gles2:3.2,gl_compat:2.1"})
+            self.requires("glazed/1.0.0", options={"language": "both", "apis": "gl:4.6,gles2:3.2,gl_compat:2.1"})
 
         if self.options.get_safe("with_tool_ktxc"):
             self.requires("ktx/4.4.2")
