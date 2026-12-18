@@ -23,12 +23,12 @@ class xeRecipe(ConanFile):
     }
 
     default_options = {
-        "with_tests": True,
-        "with_renderer_gl": True,
-        "with_renderer_vk": True,
-        "with_tool_ktxc": True,
-        "with_tool_gltfc": True,
-        "with_tool_gltfv": True,
+        "with_tests": False,
+        "with_renderer_gl": False,
+        "with_renderer_vk": False,
+        "with_tool_ktxc": False,
+        "with_tool_gltfc": False,
+        "with_tool_gltfv": False,
     }
 
     # Sources are located in the same place as this recipe, copy them to the recipe

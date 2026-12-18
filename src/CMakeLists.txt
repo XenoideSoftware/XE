@@ -1,5 +1,8 @@
 
-add_subdirectory ("libxe-core")
+add_subdirectory ("libxe-base")
+add_subdirectory ("libxe-graphics")
+add_subdirectory ("libxe-input")
+add_subdirectory ("libxe-io")
 add_subdirectory ("libxe-math")
 add_subdirectory ("libxe-scene")
 add_subdirectory ("libxe-geometry")

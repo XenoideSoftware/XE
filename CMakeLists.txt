@@ -9,6 +9,6 @@ option (XE_ENABLE_PLUGIN_VULKAN        "Include Vulkan support" OFF)
 option (XE_ENABLE_PLUGIN_D3D11         "Include d3d11 support" OFF)
 option (XE_ENABLE_TOOL_KTXC            "Builds the KTX texture compiler" ON)
 option (XE_ENABLE_TOOL_GLTFC           "Builds the GLTF model compiler" ON)
-option (XE_ENABLE_TOOL_GLTFV           "Builds the GLTF model compiler" ON)
+option (XE_ENABLE_TOOL_GLTFV           "Builds the GLTF model viewer" ON)
 
 add_subdirectory("src")

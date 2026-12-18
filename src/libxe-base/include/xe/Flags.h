@@ -7,45 +7,44 @@ namespace XE {
     // using MyFlags = Flags<MyEnumBits>;
     template <typename T> class Flags {
     public:
-        Flags() {
+        constexpr Flags() = default;
+
+        constexpr explicit Flags(const T value) : value{value} {
         }
 
-        explicit Flags(const T value) : value{value} {
-        }
-
-        bool operator==(const Flags<T> &rhs) const {
+        constexpr bool operator==(const Flags<T> &rhs) const {
             return value == rhs.value;
         }
 
-        bool operator!=(const Flags<T> &rhs) const {
+        constexpr bool operator!=(const Flags<T> &rhs) const {
             return value != rhs.value;
         }
 
-        Flags<T> operator&(const Flags<T> &rhs) const {
+        constexpr Flags<T> operator&(const Flags<T> &rhs) const {
             return value & rhs.value;
         }
 
-        Flags<T> operator|(const Flags<T> &rhs) const {
+        constexpr Flags<T> operator|(const Flags<T> &rhs) const {
             return value | rhs.value;
         }
 
-        Flags<T> operator^(const Flags<T> &rhs) const {
+        constexpr Flags<T> operator^(const Flags<T> &rhs) const {
             return value ^ rhs.value;
         }
 
-        Flags<T> &operator&=(const Flags<T> &rhs) {
+        constexpr Flags<T> &operator&=(const Flags<T> &rhs) {
             value &= rhs.value;
 
             return *this;
         }
 
-        Flags<T> &operator|=(const Flags<T> &rhs) {
+        constexpr Flags<T> &operator|=(const Flags<T> &rhs) {
             value | rhs.value;
 
             return *this;
         }
 
-        Flags<T> &operator^=(const Flags<T> &rhs) {
+        constexpr Flags<T> &operator^=(const Flags<T> &rhs) {
             value ^= rhs.value;
 
             return *this;
