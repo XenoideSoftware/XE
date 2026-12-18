@@ -45,7 +45,7 @@ target_link_libraries (${target}
 	PUBLIC xe::core
 	PUBLIC xe::graphics
 	PUBLIC glaze::gl
-	PRIVATE xe::interface
+	
 	PUBLIC fmt::fmt
 	PUBLIC glfw
 	PUBLIC Backport::Backport

@@ -12,4 +12,9 @@ add_library(${target} ${sources})
 add_library(xe::scene ALIAS ${target})
 
 target_include_directories(${target} PUBLIC "src")
-target_link_libraries(${target} PUBLIC xe::core PRIVATE xe::interface)
+target_link_libraries(${target} PUBLIC xe::core )
+
+
+if (XE_ENABLE_TEST)
+	add_subdirectory(test)
+endif()

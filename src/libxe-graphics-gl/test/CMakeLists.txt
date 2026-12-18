@@ -5,7 +5,7 @@ set (sources
 )
 
 add_executable(${target} ${sources})
-target_link_libraries(${target} PRIVATE Catch2::Catch2WithMain xe::graphics xe::interface)
+target_link_libraries(${target} PRIVATE Catch2::Catch2WithMain xe::graphics )
 
 include(Catch)
 catch_discover_tests(${target})

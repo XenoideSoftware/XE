@@ -20,4 +20,4 @@ endif()
 
 add_executable(${target} ${sources})
 
-target_link_libraries(${target} d3d11 d3dcompiler xe::interface xe::core xe::math)
+target_link_libraries(${target} d3d11 d3dcompiler  xe::core xe::math)

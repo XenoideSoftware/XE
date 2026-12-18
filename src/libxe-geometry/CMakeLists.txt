@@ -15,4 +15,9 @@ add_library(${target} ${sources})
 add_library(xe::geometry ALIAS ${target})
 
 target_include_directories(${target} PUBLIC "src")
-target_link_libraries(${target} PRIVATE xe::core xe::interface)
+target_link_libraries(${target} PRIVATE xe::core )
+
+if (XE_ENABLE_TEST)
+	add_subdirectory(test)
+endif()
+

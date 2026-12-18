@@ -17,7 +17,7 @@ set (sources
 )
 
 add_executable(${target} ${sources})
-target_link_libraries(${target} PRIVATE xe::math xe::core xe::interface Catch2::Catch2WithMain)
+target_link_libraries(${target} PRIVATE xe::math xe::core  Catch2::Catch2WithMain)
 
 # Enable autodiscovering    
 include(Catch)

@@ -14,5 +14,5 @@ target_include_directories(${target} PUBLIC "src")
 target_link_libraries(${target}
     PUBLIC xe::core
     PRIVATE lodepng::lodepng
-    PRIVATE xe::interface
+    
 )

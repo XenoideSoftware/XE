@@ -19,6 +19,6 @@ target_link_libraries(
   PUBLIC xe::core
   PUBLIC xe::math
   PUBLIC glfw
-  PRIVATE xe::interface
+  
   PUBLIC Vulkan::Vulkan
 )

@@ -6,4 +6,4 @@ set (sources "src/xe-gltfc-main.cpp")
 
 add_executable(${target} ${sources})
 add_executable(xe::gltfc ALIAS ${target})
-target_link_libraries(${target} PRIVATE xe::interface PUBLIC cgltf::cgltf PUBLIC assimp::assimp )
+target_link_libraries(${target}  PUBLIC cgltf::cgltf PUBLIC assimp::assimp )

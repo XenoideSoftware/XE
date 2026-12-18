@@ -43,4 +43,10 @@ if (XE_ENABLE_PCH)
 endif()
 
 target_include_directories(${target} PUBLIC "src")
-target_link_libraries(${target} PRIVATE xe::interface)
+target_link_libraries(${target} )
+
+
+
+if (XE_ENABLE_TEST)
+	add_subdirectory(test)
+endif()

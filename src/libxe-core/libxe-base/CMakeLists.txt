@@ -65,6 +65,10 @@ endif()
 target_include_directories(${target} PUBLIC "src")
 target_link_libraries(${target}
 		PUBLIC xe::math
-		PRIVATE xe::interface
+		
 		PUBLIC fmt::fmt
 )
+
+if (XE_ENABLE_TEST)
+	add_subdirectory(test)
+endif()
