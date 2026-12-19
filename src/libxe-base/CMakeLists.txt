@@ -15,7 +15,6 @@ set (headers
 	"include/xe/FileUtil.h"
 	"include/xe/Logger.h"
 	"include/xe/FPSCounter.h"
-	"include/xe/BasicApplication.h"
 	"include/xe/MessageBus.h" 
 )
 
@@ -29,7 +28,6 @@ set (sources
 	"src/FileUtil.cpp"
 	"src/Logger.cpp"
 	"src/FPSCounter.cpp"
-	"src/BasicApplication.cpp"
 	"src/MessageBus.cpp"
 )
 

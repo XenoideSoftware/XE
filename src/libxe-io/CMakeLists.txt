@@ -1,5 +1,5 @@
 
-set (target xe-input)
+set (target xe-io)
 
 set (headers 
 	"include/xe/io/FileStream.h"

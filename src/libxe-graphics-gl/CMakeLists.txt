@@ -6,31 +6,28 @@ find_package(glaze CONFIG REQUIRED)
 set (target "libxe-graphics-gl")
 
 set (headers
-	"src/xe/graphics/gl/GL.h"
-	"src/xe/graphics/gl/GraphicsDeviceGL.h"
-	"src/xe/graphics/gl/SubsetGL.h"
-	"src/xe/graphics/gl/Conversion.h"
-	"src/xe/graphics/gl/UtilGL.h"
-	"src/xe/graphics/gl/TextureRepository.h"
-	"src/xe/graphics/gl/Renderer.h"
-	"src/xe/graphics/gl/RendererGL.h"
-	"src/xe/graphics/gl/Types.h"
-
+	"include/xe/graphics/gl/GL.h"
+	"include/xe/graphics/gl/GraphicsDeviceGL.h"
+	"include/xe/graphics/gl/SubsetGL.h"
+	"include/xe/graphics/gl/Conversion.h"
+	"include/xe/graphics/gl/UtilGL.h"
+	"include/xe/graphics/gl/TextureRepository.h"
+	"include/xe/graphics/gl/Renderer.h"
+	"include/xe/graphics/gl/RendererGL.h"
+	"include/xe/graphics/gl/Types.h"
 )
 
 set (sources
-	${headers}
-
-	"src/xe/graphics/gl/GraphicsDeviceGL.cpp"
-	"src/xe/graphics/gl/SubsetGL.cpp"
-	"src/xe/graphics/gl/Conversion.cpp"
-	"src/xe/graphics/gl/UtilGL.cpp"
-	"src/xe/graphics/gl/Renderer.cpp"
-	"src/xe/graphics/gl/TextureRepository.cpp"
-	"src/xe/graphics/gl/RendererGL.cpp"
+	"src/GraphicsDeviceGL.cpp"
+	"src/SubsetGL.cpp"
+	"src/Conversion.cpp"
+	"src/UtilGL.cpp"
+	"src/Renderer.cpp"
+	"src/TextureRepository.cpp"
+	"src/RendererGL.cpp"
 )
 
-add_library (${target} ${sources})
+add_library (${target} ${headers} ${sources})
 add_library(xe::graphics-gl ALIAS ${target})
 
 if (XE_ENABLE_PCH)

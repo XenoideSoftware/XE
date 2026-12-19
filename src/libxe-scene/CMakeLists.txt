@@ -1,11 +1,15 @@
 
 set (target "xe-scene")
+
+set (headers
+	"include/xe/scene/Projection.h"
+	"include/xe/scene/Trackball.h"
+    "include/xe/scene/VirtualSphere.h"
+)
+
 set (sources
-	"src/xe/scene/Projection.h"
-	"src/xe/scene/Trackball.h"
-    "src/xe/scene/VirtualSphere.h"
-	"src/xe/scene/Trackball.cpp"
-	"src/xe/scene/VirtualSphere.cpp"
+	"src/Trackball.cpp"
+	"src/VirtualSphere.cpp"
 )
 
 add_library(${target} ${sources})
@@ -13,7 +17,6 @@ add_library(xe::scene ALIAS ${target})
 
 target_include_directories(${target} PUBLIC "src")
 target_link_libraries(${target} PUBLIC xe::core )
-
 
 if (XE_ENABLE_TEST)
 	add_subdirectory(test)

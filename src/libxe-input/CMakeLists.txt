@@ -6,8 +6,8 @@ set (headers
     "include/xe/input/DeviceStatus.h")
 
 set (sources 
-	"src/input/DeviceStatus.cpp"
-    "src/input/InputManager.cpp")
+	"src/DeviceStatus.cpp"
+    "src/InputManager.cpp")
 
 add_library(${target} ${headers} ${sources})
 
