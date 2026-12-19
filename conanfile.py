@@ -65,7 +65,8 @@ class xeRecipe(ConanFile):
             self.requires("devil/1.8.0")
 
         if self.options.get_safe("with_tool_gltfc"):
-            self.requires("assimp/6.0.2")
+            # disabling 3mf for assimp: it pulls kuba-zip/0.3.0, which doesn't compile
+            self.requires("assimp/6.0.5", options = {"with_3mf_exporter": False})
             self.requires("cgltf/1.13")
 
         if self.options.get_safe("with_tool_gltfv"):
@@ -107,7 +108,7 @@ class xeRecipe(ConanFile):
         if len(imgui_backends) > 0:
             package_folder = self.dependencies["imgui"].package_folder
             bindings_folder_src = os.path.join(package_folder, "res", "bindings")
-            bindings_folder_dest = os.path.join(self.source_folder, "src", "components", "libxe-imgui", "src", "xe", "imgui")
+            bindings_folder_dest = os.path.join(self.source_folder, "src", "libxe-imgui", "src", "xe", "imgui")
 
             for backend in imgui_backends:
                 copy(self, f"imgui_impl_{backend}*", bindings_folder_src, bindings_folder_dest)
