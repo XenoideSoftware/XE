@@ -1,14 +1,18 @@
 
 find_package(imgui CONFIG REQUIRED)
 
-if("sdl2" IN_LIST XEIMGUI_BACKENDS)
+if("sdl2" IN_LIST XE_IMGUI_BACKENDS)
     find_package(SDL2 CONFIG REQUIRED)
+endif()
+
+if("glfw" IN_LIST XE_IMGUI_BACKENDS)
+    find_package(glfw3 CONFIG REQUIRED)
 endif()
 
 set (target "libxe-imgui")
 set (sources )
 
-foreach(backend ${XEIMGUI_BACKENDS})
+foreach(backend ${XE_IMGUI_BACKENDS})
     message(STATUS "XE: Adding Imgui Backend ${item}")
 
     set (header "src/xe/imgui/imgui_impl_${backend}.h")
@@ -24,4 +28,11 @@ add_library(xe::imgui ALIAS ${target})
 target_include_directories(${target} PUBLIC "src")
 
 target_link_libraries(${target} PUBLIC imgui::imgui)
-target_link_libraries(${target} PRIVATE SDL2::SDL2)
+
+if("sdl2" IN_LIST XE_IMGUI_BACKENDS)
+    target_link_libraries(${target} PRIVATE SDL2::SDL2)
+endif()
+
+if("glfw" IN_LIST XE_IMGUI_BACKENDS)
+    target_link_libraries(${target} PRIVATE glfw)
+endif()

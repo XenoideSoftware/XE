@@ -113,7 +113,7 @@ class xeRecipe(ConanFile):
             for backend in imgui_backends:
                 copy(self, f"imgui_impl_{backend}*", bindings_folder_src, bindings_folder_dest)
 
-            tc.variables["XEIMGUI_BACKENDS"] = ";".join(imgui_backends)
+            tc.variables["XE_IMGUI_BACKENDS"] = ";".join(imgui_backends)
 
         tc.generate()
 

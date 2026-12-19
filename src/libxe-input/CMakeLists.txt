@@ -12,3 +12,5 @@ set (sources
 add_library(${target} ${headers} ${sources})
 
 target_include_directories(${target} PUBLIC include)
+
+target_link_libraries(${target} PUBLIC xe::math)

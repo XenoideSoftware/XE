@@ -1,5 +1,5 @@
 
-#include "Box.h"
+#include <xe/math/Box.h>
 
 namespace xe {
     template class TBoundary<float, 3>;
