@@ -4,7 +4,6 @@
 #include <cstdint>
 
 #include <tl/expected.hpp>
-
 #include <xe/graphics/types.h>
 
 namespace xe {
