@@ -2,7 +2,7 @@
 #ifndef __XE_GEOMETRY_ELLIPSOIDGENERATOR_H__
 #define __XE_GEOMETRY_ELLIPSOIDGENERATOR_H__
 
-#include <xe/geometry/MeshBuffers.h>
+
 #include <xe/math/Math.h>
 
 namespace xe {

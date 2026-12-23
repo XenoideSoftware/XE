@@ -2,19 +2,23 @@
 #ifndef __XE_GEOMETRY_PLANEGENERATOR_H__
 #define __XE_GEOMETRY_PLANEGENERATOR_H__
 
-#include <xe/geometry/MeshBuffers.h>
+#include <span>
+
 #include <xe/math/Math.h>
 
+#include "Common.h"
+
 namespace xe {
+    struct PlaneResolution {
+        int slices = 1;
+        int stacks = 1;
+    };
+
     /**
      * @brief LOD + sizing options for a procedural plane mesh.
-     *
-     * The plane lies on XY (normal = -Z), centered on the origin, covering
-     * [-size/2, +size/2] in X and Y. Division components control slices × stacks
-     * and must each be >= 1 (debug asserts).
      */
     struct PlaneOptions {
-        //! Grid resolution (slices × stacks). Each component must be >= 1.
+        //! Grid resolution (slices x stacks). Each component must be >= 1.
         Vector2i division = {1, 1};
 
         //! Full extent of the plane along X and Y.
@@ -22,26 +26,64 @@ namespace xe {
     };
 
     /**
-     * @brief Pre-compute storage sizing for a given PlaneOptions.
-     * @param opts plane parameters; division components must be >= 1
-     * @return vertex / index counts and the chosen IndexType
+     * @brief Compute storage sizing for a given PlaneOptions.
      */
-    MeshCounts computePlaneCounts(const PlaneOptions &opts);
+    GeometryVertexCounts computePlaneCounts(const PlaneOptions &opts);
 
     /**
      * @brief Fill caller-owned storage with plane vertex and index data.
-     *
-     * Writes positions, normals (all {0, 0, -1}), texCoords, and indices into the
-     * pointers held by `out`. Null attribute pointers are skipped silently.
-     *
-     * @tparam T floating-point element type (float or double). Only these are instantiated.
-     * @param opts plane parameters; must match those passed to computePlaneCounts
-     * @param out pointer bundle into caller-owned storage
      */
-    template <typename T> void generatePlane(const PlaneOptions &opts, const MeshStorage<T> &out);
+    template <typename T> void generatePlaneVertices(const PlaneOptions& opts, std::span<TVector3<T>> coords) {
+        assert(opts.division.x >= 1 && opts.division.y >= 1);
 
-    extern template void generatePlane<float>(const PlaneOptions &, const MeshStorage<float> &);
-    extern template void generatePlane<double>(const PlaneOptions &, const MeshStorage<double> &);
+        const int slices = opts.division.x;
+        const int stacks = opts.division.y;
+        const T halfWidth = static_cast<T>(opts.size.x) * T(0.5);
+        const T halfHeight = static_cast<T>(opts.size.y) * T(0.5);
+
+        const GeometryVertexCounts counts = computePlaneCounts(opts);
+
+        for (int i = 0; i < slices + 1; ++i) {
+            const T ti = ratio<T>(i, slices);
+
+            for (int j = 0; j < stacks + 1; ++j) {
+                const T tj = ratio<T>(j, stacks);
+
+                const std::size_t vertIndex = static_cast<std::size_t>(i) + static_cast<std::size_t>(j) * static_cast<std::size_t>(slices + 1);
+
+                coords[vertIndex] = {
+                    lerp(-halfHeight, halfHeight, tj), lerp(halfWidth, -halfWidth, ti), T(0)
+                };
+            }
+        }
+    }
+
+    //! Generate indices for a plane based on a triangle list primitive
+    template<typename T> void generatePlaneIndices(const PlaneResolution& resolution, std::span<T> indices) {
+        const int slices = resolution.slices;
+        const int stacks = resolution.stacks;
+
+        const int stride = slices + 1;
+
+        std::size_t index = 0;
+        for (int i = 0; i < slices; ++i) {
+            for (int j = 0; j < stacks; ++j) {
+                const std::uint32_t p0 = (i + 0) + (j + 0) * stride;
+                const std::uint32_t p1 = (i + 1) + (j + 0) * stride;
+                const std::uint32_t p2 = (i + 0) + (j + 1) * stride;
+                const std::uint32_t p3 = (i + 1) + (j + 1) * stride;
+
+                indices[index++] = static_cast<T>(p0);
+                indices[index++] = static_cast<T>(p1);
+                indices[index++] = static_cast<T>(p2);
+
+                indices[index++] = static_cast<T>(p1);
+                indices[index++] = static_cast<T>(p3);
+                indices[index++] = static_cast<T>(p2);
+            }
+        }
+    }
+
 } // namespace xe
 
 #endif

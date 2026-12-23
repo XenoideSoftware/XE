@@ -2,6 +2,7 @@
 set (target xe-geometry)
 
 set (headers
+    "include/xe/geometry/Common.h"
     "include/xe/geometry/EllipsoidGenerator.h"
     "include/xe/geometry/PlaneGenerator.h"
     "include/xe/geometry/BoxGenerator.h"
