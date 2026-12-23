@@ -21,7 +21,6 @@ set (headers
 set (sources
 	"src/Buffer.cpp"
     "src/DataType.cpp"
-	"src/Version.cpp"
 	"src/Timer.cpp"
 	"src/FPSCounter.cpp"
 	"src/FileUtil.cpp"

@@ -16,7 +16,7 @@ set (sources
 add_library(${target} ${headers} ${sources})
 add_library(xe::geometry ALIAS ${target})
 
-target_include_directories(${target} PUBLIC "src")
+target_include_directories(${target} PUBLIC "include")
 target_link_libraries(${target} PRIVATE xe::core )
 
 if (XE_ENABLE_TEST)

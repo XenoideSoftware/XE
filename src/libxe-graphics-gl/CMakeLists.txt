@@ -34,7 +34,7 @@ if (XE_ENABLE_PCH)
 	target_precompile_headers (${target} PRIVATE ${headers})
 endif()
 
-target_include_directories (${target} PUBLIC "src")
+target_include_directories (${target} PUBLIC "include")
 target_link_libraries (${target}
 	PUBLIC xe::core
 	PUBLIC xe::graphics

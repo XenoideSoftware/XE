@@ -13,10 +13,6 @@ if (XE_ENABLE_PLUGIN_DEVIL)
 endif ()
 
 if (XE_ENABLE_PLUGIN_GL_GLFW)
-    add_subdirectory("libxe-core-platform-glfw")
-endif()
-
-if (XE_ENABLE_PLUGIN_GL_GLFW)
     add_subdirectory ("libxe-graphics-gl")
     add_subdirectory ("libxe-graphics-gl3")
 endif()

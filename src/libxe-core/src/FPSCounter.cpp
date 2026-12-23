@@ -2,7 +2,7 @@
 // Created by Felipe Apablaza on 26-03-23.
 //
 
-#include "FPSCounter.h"
+#include <xe/FPSCounter.h>
 
 namespace xe {
     bool FPSCounter::frame() {
