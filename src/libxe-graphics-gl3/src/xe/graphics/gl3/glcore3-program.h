@@ -13,7 +13,7 @@ namespace xe {
         glaze::Unique<gl::Program> program;
     };
 
-    tl::expected<ShaderHandle, BackendError> createShaderProgramGL(RenderDeviceBackendContext *ctx, const ShaderProgramDescriptor &desc);
+    std::expected<ShaderHandle, BackendError> createShaderProgramGL(RenderDeviceBackendContext *ctx, const ShaderProgramDescriptor &desc);
     void destroyShaderProgramGL(RenderDeviceBackendContext *ctx, ShaderHandle handle);
 
 } // namespace xe

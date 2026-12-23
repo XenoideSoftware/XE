@@ -20,7 +20,7 @@
 #define XE_UNUSED(var) ((void)(var))
 
 namespace xe {
-    tl::expected<UniformLocation, BackendError> resolveUniformLocationGL(RenderDeviceBackendContext *ctx, ShaderHandle handle, const char *name) {
+    std::expected<UniformLocation, BackendError> resolveUniformLocationGL(RenderDeviceBackendContext *ctx, ShaderHandle handle, const char *name) {
         assert(name != nullptr && "resolveUniformLocationGL: name must not be null");
 
         auto &shaderPrograms = glctx(ctx)->shaderPrograms;

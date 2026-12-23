@@ -88,7 +88,7 @@ namespace xe {
         return gl::PixelType::eInt;
     }
 
-    tl::expected<TextureHandle, BackendError> createTextureGL(RenderDeviceBackendContext *ctx, const TextureDescriptor &desc) {
+    std::expected<TextureHandle, BackendError> createTextureGL(RenderDeviceBackendContext *ctx, const TextureDescriptor &desc) {
         auto &textures = glctx(ctx)->textures;
         if (!poolHasCapacity(textures)) {
             return makeBackendError(BackendErrorCode::HandlePoolExhausted, "texture pool exhausted (16-bit index field)");

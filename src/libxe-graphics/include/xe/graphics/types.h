@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include <tl/expected.hpp>
+#include <expected>
 
 #include <xe/DataType.h>
 #include <xe/graphics/GraphicsDevice.h>
@@ -21,7 +21,7 @@ namespace xe {
      * @brief Failure codes produced by the render-backend factory functions.
      *
      * Used as the discriminant of BackendError. The backend layer is exception-free, so every
-     * creation entry point returns tl::expected<Handle, BackendError> and callers must check
+     * creation entry point returns std::expected<Handle, BackendError> and callers must check
      * the result before use. Codes are broad categories; the specific detail (shader InfoLog,
      * descriptor field name, pool identity, ...) lives on BackendError::message.
      */
@@ -47,7 +47,7 @@ namespace xe {
     };
 
     /**
-     * @brief Structured error payload returned by backend factories via tl::expected.
+     * @brief Structured error payload returned by backend factories via std::expected.
      *
      * `code` identifies the failure category; `message` carries the human-readable detail
      * (shader InfoLog, failed descriptor field, GL driver string, ...). Callers should display
@@ -62,12 +62,12 @@ namespace xe {
     };
 
     /**
-     * @brief Sugar for building a tl::unexpected<BackendError> without ceremony at the call site.
+     * @brief Sugar for building a std::unexpected<BackendError> without ceremony at the call site.
      * @param code failure category
      * @param message optional detail; moved into the resulting BackendError
      */
-    inline tl::unexpected<BackendError> makeBackendError(BackendErrorCode code, std::string message = {}) {
-        return tl::unexpected<BackendError>{BackendError{code, std::move(message)}};
+    inline std::unexpected<BackendError> makeBackendError(BackendErrorCode code, std::string message = {}) {
+        return std::unexpected<BackendError>{BackendError{code, std::move(message)}};
     }
 
     /**

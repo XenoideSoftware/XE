@@ -46,7 +46,7 @@ namespace xe {
         return gl::BufferUsage::eStreamDraw;
     }
 
-    tl::expected<BufferHandle, BackendError> createBufferGL(RenderDeviceBackendContext *ctx, const BufferDescriptor &desc) {
+    std::expected<BufferHandle, BackendError> createBufferGL(RenderDeviceBackendContext *ctx, const BufferDescriptor &desc) {
         auto &buffers = glctx(ctx)->buffers;
 
         if (!poolHasCapacity(buffers)) {

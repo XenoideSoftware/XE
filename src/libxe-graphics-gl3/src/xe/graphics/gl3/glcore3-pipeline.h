@@ -53,6 +53,6 @@ namespace xe {
         std::vector<UniformBlockBindingGL> uniformBlockBindings;
     };
 
-    tl::expected<PipelineHandle, BackendError> createPipelineGL(RenderDeviceBackendContext *ctx, const PipelineDescriptor &desc);
+    std::expected<PipelineHandle, BackendError> createPipelineGL(RenderDeviceBackendContext *ctx, const PipelineDescriptor &desc);
     void destroyPipelineGL(RenderDeviceBackendContext *ctx, PipelineHandle handle);
 } // namespace xe

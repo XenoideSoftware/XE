@@ -69,7 +69,7 @@ static void fillCheckerboardImage(void *data, size_t byteSize, int width, int he
     }
 }
 
-tl::expected<xe::TextureHandle, xe::BackendError> createCheckerBoardTexture(const xe::RenderDeviceBackendVTable &vtable, xe::RenderDeviceBackendContext *ctx, xe::Vector2i size) {
+std::expected<xe::TextureHandle, xe::BackendError> createCheckerBoardTexture(const xe::RenderDeviceBackendVTable &vtable, xe::RenderDeviceBackendContext *ctx, xe::Vector2i size) {
     constexpr int tileSize = 64;
     constexpr xe::PixelFormat format = xe::PixelFormat::R8G8B8A8;
     constexpr xe::PixelDataType dataType = xe::PixelDataType::UInt8;

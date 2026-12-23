@@ -82,7 +82,7 @@ namespace xe {
      * @brief True if the pool has room for one more acquire (either unused capacity or a freed slot).
      *
      * Called by the public factories before acquireSlot; converts the hard 16-bit index cap into
-     * a soft tl::expected error (BackendErrorCode::HandlePoolExhausted). Scan cost is O(n) only on
+     * a soft std::expected error (BackendErrorCode::HandlePoolExhausted). Scan cost is O(n) only on
      * the overflow path, which is unreachable under normal usage.
      *
      * Slot-shape agnostic: works for any slot type exposing an `obj` field contextually convertible

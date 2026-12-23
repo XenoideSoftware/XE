@@ -13,7 +13,7 @@ namespace xe {
         glaze::Unique<gl::Texture> texture;
     };
 
-    tl::expected<TextureHandle, BackendError> createTextureGL(RenderDeviceBackendContext *ctx, const TextureDescriptor &desc);
+    std::expected<TextureHandle, BackendError> createTextureGL(RenderDeviceBackendContext *ctx, const TextureDescriptor &desc);
     void destroyTextureGL(RenderDeviceBackendContext *ctx, TextureHandle handle);
     void updateTextureGL(RenderDeviceBackendContext *ctx, TextureHandle handle, const TextureUpdateDescriptor &desc);
     void readTextureGL(RenderDeviceBackendContext *ctx, TextureHandle handle, const TextureReadDescriptor &desc);

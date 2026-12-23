@@ -35,7 +35,7 @@ namespace xe {
         return program;
     }
 
-    tl::expected<ShaderHandle, BackendError> createShaderProgramGL(RenderDeviceBackendContext *ctx, const ShaderProgramDescriptor &desc) {
+    std::expected<ShaderHandle, BackendError> createShaderProgramGL(RenderDeviceBackendContext *ctx, const ShaderProgramDescriptor &desc) {
         auto &shaderPrograms = glctx(ctx)->shaderPrograms;
 
         auto vs = compileShader(gl::ShaderType::eVertexShader, desc.glslVertexShader.c_str());
