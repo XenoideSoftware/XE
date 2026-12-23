@@ -5,13 +5,11 @@ set (headers
     "include/xe/geometry/Common.h"
     "include/xe/geometry/EllipsoidGenerator.h"
     "include/xe/geometry/PlaneGenerator.h"
-    "include/xe/geometry/BoxGenerator.h"
 )
 
 set (sources
     "src/EllipsoidGenerator.cpp"
     "src/PlaneGenerator.cpp"
-    "src/BoxGenerator.cpp"
 )
 
 add_library(${target} ${headers} ${sources})
