@@ -1,5 +1,6 @@
 
-#include "Ellipsoid.h"
+
+#include <xe/math/Ellipsoid.h>
 
 namespace xe {
     template struct TEllipsoid<float>;

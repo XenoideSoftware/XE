@@ -1,5 +1,5 @@
 
-#include "Ray.h"
+#include <xe/math/Ray.h>
 
 namespace xe {
     template struct TRay<float>;

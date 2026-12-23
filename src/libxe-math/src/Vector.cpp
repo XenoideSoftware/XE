@@ -1,5 +1,5 @@
 
-#include "Vector.h"
+#include <xe/math/Vector.h>
 
 namespace xe {
     template struct TVector<std::int32_t, 2>;

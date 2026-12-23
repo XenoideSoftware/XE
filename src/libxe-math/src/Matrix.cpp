@@ -1,5 +1,5 @@
 
-#include "Matrix.h"
+#include <xe/math/Matrix.h>
 
 namespace xe {
     template struct TMatrix<float, 2, 2>;

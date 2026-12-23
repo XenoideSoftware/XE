@@ -1,5 +1,5 @@
 
-#include "Quaternion.h"
+#include <xe/math/Quaternion.h>
 
 namespace xe {
     template struct TQuaternion<float>;

@@ -1,5 +1,5 @@
 
-#include "Rect.h"
+#include <xe/math/Rect.h>
 
 namespace xe {
     template class TBoundary<float, 2>;

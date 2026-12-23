@@ -1,5 +1,5 @@
 
-#include "Triangle.h"
+#include <xe/math/Triangle.h>
 
 namespace xe {
     template struct TTriangle<float>;
