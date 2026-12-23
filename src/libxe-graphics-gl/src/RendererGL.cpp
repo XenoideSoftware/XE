@@ -1,7 +1,6 @@
 
-#include "RendererGL.h"
-
-#include "xe/Logger.h"
+#include <xe/graphics/gl/RendererGL.h>
+#include <xe/Logger.h>
 
 #include <fmt/format.h>
 #include <iostream>

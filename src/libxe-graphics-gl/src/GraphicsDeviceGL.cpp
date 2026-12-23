@@ -1,9 +1,9 @@
 
-#include "GraphicsDeviceGL.h"
+#include <xe/graphics/gl/GraphicsDeviceGL.h>
 
-#include "Conversion.h"
-#include "SubsetGL.h"
-#include "UtilGL.h"
+#include <xe/graphics/gl/Conversion.h>
+#include <xe/graphics/gl/SubsetGL.h>
+#include <xe/graphics/gl/UtilGL.h>
 
 #include <iostream>
 #include <xe/graphics/Material.h>
