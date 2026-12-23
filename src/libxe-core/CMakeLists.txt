@@ -8,7 +8,7 @@ set (headers
 	"include/xe/Buffer.h"
 	"include/xe/Span.h"
 	"include/xe/DataType.h"
-	"include/xe/Core.h"
+	"include/xe/Version.h"
 	"include/xe/Timer.h"
 	"include/xe/FPSCounter.h"
 	"include/xe/FileUtil.h"
@@ -21,7 +21,7 @@ set (headers
 set (sources
 	"src/Buffer.cpp"
     "src/DataType.cpp"
-	"src/Core.cpp"
+	"src/Version.cpp"
 	"src/Timer.cpp"
 	"src/FPSCounter.cpp"
 	"src/FileUtil.cpp"
