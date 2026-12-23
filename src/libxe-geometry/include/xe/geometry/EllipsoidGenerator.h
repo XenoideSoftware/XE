@@ -2,16 +2,20 @@
 #ifndef __XE_GEOMETRY_ELLIPSOIDGENERATOR_H__
 #define __XE_GEOMETRY_ELLIPSOIDGENERATOR_H__
 
-
+#include <span>
 #include <xe/math/Math.h>
 
+#include "Common.h"
+
 namespace xe {
+    struct EllipsoidResolution {
+        int slices = 16;
+
+        int stacks = 16;
+    };
+
     /**
-     * @brief LOD + sizing options for a procedural ellipsoid mesh (UV-sphere parameterisation).
-     *
-     * The ellipsoid is centered on the origin with per-axis radii `radii`. Longitude is
-     * sampled in `slices` divisions (0..2π); latitude in `stacks` divisions (0..π), so
-     * `stacks` must be >= 2 to produce a closed surface. Debug builds assert the preconditions.
+     * @brief LOD + sizing options for a procedural ellipsoid mesh.
      */
     struct EllipsoidOptions {
         //! Longitude subdivisions around the equator. Must be >= 3.
@@ -21,31 +25,71 @@ namespace xe {
         int stacks = 16;
 
         //! Per-axis radii. The unit sphere is radii == {1,1,1}.
-        Vector3 radii = {1.0f, 1.0f, 1.0f};
+        Vector3 radii = { 1.0f, 1.0f, 1.0f };
     };
 
     /**
-     * @brief Pre-compute storage sizing for a given EllipsoidOptions.
-     * @param opts ellipsoid parameters; slices >= 3, stacks >= 2
-     * @return vertex / index counts and the chosen IndexType
+     * @brief Compute storage sizing for a given EllipsoidOptions.
      */
-    MeshCounts computeEllipsoidCounts(const EllipsoidOptions &opts);
+    GeometryVertexCounts computeEllipsoidCounts(const EllipsoidOptions& opts);
 
-    /**
-     * @brief Fill caller-owned storage with ellipsoid vertex and index data.
-     *
-     * Writes positions, normals, texCoords, and indices into the pointers held by `out`.
-     * Null attribute pointers are skipped silently. Normals are unit length even when
-     * radii is non-uniform (computed as normalize((x/rx^2, y/ry^2, z/rz^2))).
-     *
-     * @tparam T floating-point element type (float or double). Only these are instantiated.
-     * @param opts ellipsoid parameters; must match those passed to computeEllipsoidCounts
-     * @param out pointer bundle into caller-owned storage
-     */
-    template <typename T> void generateEllipsoid(const EllipsoidOptions &opts, const MeshStorage<T> &out);
+    //! Generate indices for a plane based on a triangle list primitive
+    template<typename T> void generateEllipsoidIndices(const EllipsoidResolution& resolution, std::span<T> indices) {
+        int slices = resolution.slices;
+        int stacks = resolution.stacks;
+        
+        const int stride = slices + 1;
 
-    extern template void generateEllipsoid<float>(const EllipsoidOptions &, const MeshStorage<float> &);
-    extern template void generateEllipsoid<double>(const EllipsoidOptions &, const MeshStorage<double> &);
+        std::size_t index = 0;
+        for (int i = 0; i < stacks; ++i) {
+            for (int j = 0; j < slices; ++j) {
+                const std::uint32_t p0 = (i + 0) * stride + (j + 0);
+                const std::uint32_t p1 = (i + 0) * stride + (j + 1);
+                const std::uint32_t p2 = (i + 1) * stride + (j + 0);
+                const std::uint32_t p3 = (i + 1) * stride + (j + 1);
+
+                indices[index++] = static_cast<T>(p0);
+                indices[index++] = static_cast<T>(p2);
+                indices[index++] = static_cast<T>(p1);
+
+                indices[index++] = static_cast<T>(p1);
+                indices[index++] = static_cast<T>(p2);
+                indices[index++] = static_cast<T>(p3);
+            }
+        }
+    }
+
+    template <typename T> void generateEllipsoidVertices(const EllipsoidOptions& opts, std::span<TVector3<T>> coords) {
+        assert(opts.slices >= 3);
+        assert(opts.stacks >= 2);
+
+        const int slices = opts.slices;
+        const int stacks = opts.stacks;
+        const xe::TVector<T, 3> radii{ static_cast<T>(opts.radii.x), static_cast<T>(opts.radii.y), static_cast<T>(opts.radii.z) };
+        const xe::TVector<T, 3> invSquaredRadii{ T(1) / (radii.x * radii.x), T(1) / (radii.y * radii.y), T(1) / (radii.z * radii.z) };
+
+        const auto counts = computeEllipsoidCounts(opts);
+
+        const T twoPi = T(2) * pi<T>;
+
+        for (int i = 0; i < stacks + 1; ++i) {
+            const T tv = ratio<T>(i, stacks);
+            const T phi = tv * pi<T>;
+            const T sinPhi = std::sin(phi);
+            const T cosPhi = std::cos(phi);
+
+            for (int j = 0; j < slices + 1; ++j) {
+                const T tu = ratio<T>(j, slices);
+                const T theta = tu * twoPi;
+                const T sinTheta = std::sin(theta);
+                const T cosTheta = std::cos(theta);
+
+                const std::size_t vertIndex = static_cast<std::size_t>(i) * static_cast<std::size_t>(slices + 1) + static_cast<std::size_t>(j);
+
+                coords[vertIndex] = { radii.x * sinPhi * cosTheta, radii.y * cosPhi, radii.z * sinPhi * sinTheta };
+            }
+        }
+    }
 } // namespace xe
 
 #endif
