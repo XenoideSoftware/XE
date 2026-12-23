@@ -2,7 +2,7 @@
 find_package(fmt CONFIG REQUIRED)
 find_package(glaze CONFIG REQUIRED)
 
-set (target "libxe-graphics")
+set (target "xe-graphics")
 
 
 set (headers

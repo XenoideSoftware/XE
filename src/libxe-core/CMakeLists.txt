@@ -4,7 +4,6 @@ find_package(fmt CONFIG REQUIRED)
 set (target "xe-core")
 
 set (headers 
-	"include/xe/XE.h"
 	"include/xe/Predef.h"
 	"include/xe/Buffer.h"
 	"include/xe/Span.h"
@@ -31,14 +30,14 @@ set (sources
 	"src/MessageBus.cpp"
 )
 
-add_library (${target} ${sources})
+add_library (${target} ${headers} ${sources})
 add_library(xe::core ALIAS ${target})
 
 if (XE_ENABLE_PCH)
 	target_precompile_headers(${target} PRIVATE ${headers})
 endif()
 
-target_include_directories(${target} PUBLIC "src")
+target_include_directories(${target} PUBLIC "include")
 target_link_libraries(${target}
 		PUBLIC xe::math
 		

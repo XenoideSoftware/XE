@@ -3,7 +3,7 @@ find_package(fmt CONFIG REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
 find_package(glaze CONFIG REQUIRED)
 
-set (target "libxe-graphics-gl")
+set (target "xe-graphics-gl")
 
 set (headers
 	"include/xe/graphics/gl/GL.h"

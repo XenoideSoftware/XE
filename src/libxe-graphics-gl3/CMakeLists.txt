@@ -1,7 +1,7 @@
 
 find_package(glaze CONFIG REQUIRED)
 
-set (target "libxe-graphics-gl3")
+set (target "xe-graphics-gl3")
 
 set (sources 
 	"src/xe/graphics/gl3/glcore3-api.h"

@@ -9,7 +9,7 @@ if("glfw" IN_LIST XE_IMGUI_BACKENDS)
     find_package(glfw3 CONFIG REQUIRED)
 endif()
 
-set (target "libxe-imgui")
+set (target "xe-imgui")
 set (sources )
 
 foreach(backend ${XE_IMGUI_BACKENDS})
