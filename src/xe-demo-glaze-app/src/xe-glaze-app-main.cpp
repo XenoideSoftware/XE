@@ -17,25 +17,27 @@
 #include <xe/geometry/PlaneGenerator.h>
 
 static const char *VERT_SRC = R"glsl(#version 330 core
-layout(location = 0) in vec2 position; 
-uniform float angle;
+layout(location = 0) in vec3 position; 
+layout(location = 1) in vec4 color;
+
+uniform mat4 modelView;
+uniform mat4 projection;
+
+out vec4 vertColor;
+
 void main() {
-    float c = cos(angle);
-    float s = sin(angle);
-    vec2 r = vec2(c * position.x - s * position.y,
-                  s * position.x + c * position.y);
-    gl_Position = vec4(r, 0.0, 1.0);
+    gl_Position = vec4(position, 1.0) * modelView * projection;
+    vertColor = color;
 }
 )glsl";
 
 static const char *FRAG_SRC = R"glsl(#version 330 core
+in vec4 vertColor;
 
 out vec4 fragColor;
 
-// uniform sampler2D uTexture;
-
 void main() {
-    fragColor = vec4(1.0, 0.5, 0.2, 1.0);
+    fragColor = vertColor;
 }
 )glsl";
 
@@ -45,21 +47,32 @@ public:
         vao = glaze::makeUnique<gl::VertexArray>();
         gl::bindVertexArray(vao);
 
-        vbo = glaze::makeUnique<gl::BufferId>();
-
-        const float verts[] = {
-            0.0f, 0.5f, -0.433f,
-            -0.25f, 0.433f, -0.25f,
+        const float coords[] = {
+            0.0f, 0.5f, 0.0f,
+            -0.433f, -0.25f, 0.0f,
+            0.433f, -0.25f, 0.0f
         };
 
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, vbo);
-        gl::bufferData(gl::BufferTarget::eArrayBuffer, sizeof(verts), verts, gl::BufferUsage::eStaticDraw);
-        gl::vertexAttribPointer(gl::AttribLocation(0), 2, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
+        coordBuffer = glaze::makeUnique<gl::BufferId>();
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, coordBuffer);
+        gl::bufferData(gl::BufferTarget::eArrayBuffer, sizeof(coords), coords, gl::BufferUsage::eStaticDraw);
+        gl::vertexAttribPointer(gl::AttribLocation(0), 3, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
         gl::enableVertexAttribArray(gl::AttribLocation(0));
+
+        const float colors[] = {
+            1.0f, 0.0f, 0.0f, 1.0f,
+            0.0f, 1.0f, 0.0f, 1.0f,
+            0.0f, 0.0f, 1.0f, 1.0f,
+        };
+
+        colorBuffer = glaze::makeUnique<gl::BufferId>();
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, colorBuffer);
+        gl::bufferData(gl::BufferTarget::eArrayBuffer, sizeof(colors), colors, gl::BufferUsage::eStaticDraw);
+        gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
+        gl::enableVertexAttribArray(gl::AttribLocation(1));
 
         // Shader program
         prog = createProgram(VERT_SRC, FRAG_SRC);
-        angleLoc = gl::getUniformLocation(prog, "angle");
     }
 
     void update(float frameTime) {
@@ -73,7 +86,14 @@ public:
         gl::clear(gl::ClearBufferMask::eColorBufferBit);
 
         gl::useProgram(prog);
-        gl::uniform1f(angleLoc, angle);
+
+        gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
+
+        {
+            xe::Matrix4 identity = xe::matIdentity<float, 4>();
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "modelView"), 1, GL_FALSE, identity.data());
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "projection"), 1, GL_FALSE, identity.data());
+        }
 
         gl::bindVertexArray(vao);
         gl::drawArrays(gl::PrimitiveType::eTriangles, 0, 3);
@@ -118,12 +138,10 @@ private:
     }
 
     glaze::Unique<gl::VertexArray> vao;
-    glaze::Unique<gl::BufferId> vbo;
-
+    glaze::Unique<gl::BufferId> coordBuffer;
+    glaze::Unique<gl::BufferId> colorBuffer;
     glaze::Unique<gl::Program> prog;
     
-    gl::UniformLocation angleLoc;
-
     float angle = 0.0f;
 };
 
