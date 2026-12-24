@@ -1,7 +1,6 @@
 
 #include <glaze/gl.hpp>
 #include <glaze/raii.hpp>
-#include <GLFW/glfw3.h>
 #include <iostream>
 #include <expected>
 #include <cstdlib>
@@ -9,6 +8,13 @@
 #include <memory>
 #include <optional>
 #include <gsl/gsl-lite.hpp>
+
+#include "GraphicsContext.h"
+
+#include <xe/math/Matrix.h>
+#include <xe/math/Vector.h>
+#include <xe/geometry/EllipsoidGenerator.h>
+#include <xe/geometry/PlaneGenerator.h>
 
 static const char *VERT_SRC = R"glsl(#version 330 core
 layout(location = 0) in vec2 position; 
@@ -23,175 +29,15 @@ void main() {
 )glsl";
 
 static const char *FRAG_SRC = R"glsl(#version 330 core
+
 out vec4 fragColor;
+
+// uniform sampler2D uTexture;
+
 void main() {
     fragColor = vec4(1.0, 0.5, 0.2, 1.0);
 }
 )glsl";
-
-static glaze::Unique<gl::Shader> compileShader(gl::ShaderType type, const char *src) {
-    auto shader = glaze::makeUnique<gl::Shader>(type);
-
-    gl::shaderSource(shader, 1, &src, nullptr);
-    gl::compileShader(shader);
-
-    if (!gl::getShaderiv(shader, gl::ShaderParameterName::eCompileStatus)) {
-        std::cerr << "Shader compile error:\n" << gl::getShaderInfoLog(shader) << std::endl;
-        std::exit(1);
-    }
-
-    return shader;
-}
-
-glaze::Unique<gl::Program> createProgram(std::string_view vertexShaderSrc, std::string_view fragmentShaderSrc) {
-    auto prog = glaze::makeUnique<gl::Program>();
-
-    glaze::Unique<gl::Shader> vert = compileShader(gl::ShaderType::eVertexShader, vertexShaderSrc.data());
-    glaze::Unique<gl::Shader> frag = compileShader(gl::ShaderType::eFragmentShader, fragmentShaderSrc.data());
-
-    gl::attachShader(prog, vert);
-    gl::attachShader(prog, frag);
-
-    gl::linkProgram(prog);
-
-    if (!gl::getProgramiv(prog, gl::ProgramProperty::eLinkStatus)) {
-        std::cerr << "Shader Program Link error:\n" << gl::getProgramInfoLog(prog) << std::endl;
-
-        std::exit(1);
-    }
-
-    return prog;
-}
-
-template<typename T, typename U>
-const T* value_or(const T* value, const U* fallback) {
-    return value ? value : fallback;
-}
-
-struct GraphicsContextError {
-    enum class Reason {
-        GLFW_initialize,
-        GLFW_windowCreate
-    } 
-    reason;
-
-    int code = 0;
-    std::string description;
-};
-
-
-GraphicsContextError fetchGraphicsContextError(GraphicsContextError::Reason reason) {
-    const char* description = nullptr;
-
-    GraphicsContextError error;
-
-    error.reason = reason;
-    error.code = glfwGetError(&description);
-    error.description = value_or(description, "Unknown GLFW Error");
-
-    return error;
-}
-
-template<typename T>
-concept Renderable = requires(T &renderable, float frameTime, int w, int h) {
-    // it must provide an update method
-    renderable.update(frameTime);
-
-    // it must provide a draw method with width and height parameters
-    renderable.draw(w, h);
-};
-
-struct GLFWwindow_deleter {
-    void operator()(GLFWwindow* w) const {
-        if (w) {
-            glfwDestroyWindow(w);
-        }
-    }
-};
-
-using GLFWwindowUniquePtr = std::unique_ptr<GLFWwindow, GLFWwindow_deleter>;
-
-static bool GLFW_initialized = false;
-
-static int GraphicsContext_count = 0;
-
-//! setups the window and opengl context
-class GraphicsContext {
-public:
-    static std::expected<GraphicsContext, GraphicsContextError> create(const std::string &title, int width = 640, int height = 480) {
-        if (!GLFW_initialized) {
-            if (!glfwInit()) {
-                return std::unexpected(fetchGraphicsContextError(GraphicsContextError::Reason::GLFW_initialize));
-            }
-
-            GLFW_initialized = true;
-        }
-
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-        GLFWwindowUniquePtr window{ glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr)};
-
-        if (!window) {
-            return std::unexpected(fetchGraphicsContextError(GraphicsContextError::Reason::GLFW_windowCreate));
-        }
-
-        glfwMakeContextCurrent(window.get());
-        glazeLoadFunctions(glfwGetProcAddress);
-
-        return GraphicsContext{std::move(window)};
-    }
-
-    template<Renderable RendererT>
-    void mainLoop() {
-        RendererT renderer;
-
-        float lastTime = glfwGetTime();
-
-        while (!glfwWindowShouldClose(window.get())) {
-            const float current = glfwGetTime();
-            const float frameTime = current - lastTime;
-
-            lastTime = current;
-
-            glfwPollEvents();
-
-            int w, h;
-            glfwGetFramebufferSize(window.get(), &w, &h);
-
-            renderer.update(frameTime);
-
-            renderer.draw(w, h);
-
-            glfwSwapBuffers(window.get());
-        }
-    }
-
-    ~GraphicsContext() {
-        if (window && --GraphicsContext_count == 0) {
-            glfwTerminate();
-            GLFW_initialized = false;
-        }
-    }
-
-    GraphicsContext(const GraphicsContext&) = delete;
-    GraphicsContext& operator=(const GraphicsContext&) = delete;
-    GraphicsContext(GraphicsContext&&) noexcept = default;
-    GraphicsContext& operator=(GraphicsContext&&) noexcept = default;
-
-protected:
-    explicit GraphicsContext(GLFWwindowUniquePtr window) : window(std::move(window)) {
-        gsl_Ensures(this->window);
-        gsl_Ensures(GLFW_initialized);
-
-        ++GraphicsContext_count;
-    }
-
-private:
-    GLFWwindowUniquePtr window;
-};
 
 class Renderer {
 public:
@@ -237,6 +83,40 @@ public:
     }
 
 private:
+    glaze::Unique<gl::Shader> compileShader(gl::ShaderType type, const char* src) {
+        auto shader = glaze::makeUnique<gl::Shader>(type);
+
+        gl::shaderSource(shader, 1, &src, nullptr);
+        gl::compileShader(shader);
+
+        if (!gl::getShaderiv(shader, gl::ShaderParameterName::eCompileStatus)) {
+            std::cerr << "Shader compile error:\n" << gl::getShaderInfoLog(shader) << std::endl;
+            std::exit(1);
+        }
+
+        return shader;
+    }
+
+    glaze::Unique<gl::Program> createProgram(std::string_view vertexShaderSrc, std::string_view fragmentShaderSrc) {
+        auto prog = glaze::makeUnique<gl::Program>();
+
+        glaze::Unique<gl::Shader> vert = compileShader(gl::ShaderType::eVertexShader, vertexShaderSrc.data());
+        glaze::Unique<gl::Shader> frag = compileShader(gl::ShaderType::eFragmentShader, fragmentShaderSrc.data());
+
+        gl::attachShader(prog, vert);
+        gl::attachShader(prog, frag);
+
+        gl::linkProgram(prog);
+
+        if (!gl::getProgramiv(prog, gl::ProgramProperty::eLinkStatus)) {
+            std::cerr << "Shader Program Link error:\n" << gl::getProgramInfoLog(prog) << std::endl;
+
+            std::exit(1);
+        }
+
+        return prog;
+    }
+
     glaze::Unique<gl::VertexArray> vao;
     glaze::Unique<gl::BufferId> vbo;
 
