@@ -26,7 +26,7 @@ namespace xe {
     template <typename T, int R, int C> T determinant(const TMatrix<T, R, C> &m);
 
     /**
-     * @brief NxM matrix struct, in row-major order.
+     * @brief RxC matrix struct,
      */
     template <typename T, int R, int C> struct TMatrix {
     private:
@@ -36,10 +36,6 @@ namespace xe {
         static const int N = R * C;
 
         using Matrix = TMatrix<T, R, C>;
-
-        using RowVector = TVector<T, C>;
-
-        using ColumnVector = TVector<T, R>;
 
         constexpr TMatrix() = default;
 
@@ -135,40 +131,36 @@ namespace xe {
             return lhs;
         }
 
-        auto getSubMatrix(const int row, const int column) const {
-            if constexpr (C > 2 && R > 2) {
-                assert(row >= 0);
-                assert(row < R);
+        constexpr friend Matrix operator*(const Matrix& lhs, const Matrix& rhs) {
+            Matrix result;
 
-                assert(column >= 0);
-                assert(column < C);
-
-                TMatrix<T, R - 1, C - 1> result;
-
-                int ii = 0, jj = 0;
-
-                for (int i = 0; i < R; ++i) {
-                    if (i == row) {
-                        continue;
-                    }
-
-                    for (int j = 0; j < C; ++j) {
-                        if (j == column) {
-                            continue;
-                        }
-
-                        result(ii, jj) = (*this)(i, j);
-                        ++jj;
-                    }
-
-                    ++ii;
-                    jj = 0;
+            for (int i = 0; i < R; i++) {
+                for (int j = 0; j < C; j++) {
+                    result[i, j] += lhs[i, j] * rhs[j, i];
                 }
-
-                return result;
             }
+            
+            return result;
         }
 
+        constexpr friend Matrix& operator*=(Matrix& lhs, const Matrix& rhs) {
+            return lhs = lhs * rhs;
+        }
+
+        constexpr T& operator[](const size_t i, const size_t j) {
+            return values[indexOf(i, j)];
+        }
+
+        constexpr T operator[](const size_t i, const size_t j) const {
+            return values[indexOf(i, j)];
+        }
+
+    private:
+        size_t indexOf(const size_t i, const size_t j) const {
+            return i * R + j;
+        }
+
+    public:
         constexpr T *data() {
             return &values[0];
         }
@@ -177,55 +169,114 @@ namespace xe {
             return &values[0];
         }
 
-    public:
-        static auto columns(const std::array<TVector<T, R>, C> &columns) {
-            TMatrix<T, R, C> result;
-
-            for (int i = 0; i < R; i++) {
-                for (int j = 0; j < C; j++) {
-                    result.setColumn(j, columns[j]);
-                }
-            }
-
-            return result;
-        }
-
-        static auto rows(const std::array<TVector<T, C>, R> &rows) {
-            TMatrix<T, R, C> result;
-
-            for (int i = 0; i < R; i++) {
-                for (int j = 0; j < C; j++) {
-                    result.setRow(i, rows[i]);
-                }
-            }
-
-            return result;
-        }
-
-        /**
-         * @brief Build a matrix initialized with zeroes.
-         */
-        static auto zero() {
-            TMatrix<T, R, C> result;
-
-            for (int j = 0; j < C; ++j) {
-                for (int i = 0; i < R; ++i) {
-                    result(i, j) = static_cast<T>(0);
-                }
-            }
-
-            return result;
+        constexpr size_t size() const {
+            return N;
         }
     };
 
-    template <typename T = float, int N> auto matIdentity() {
-        constexpr auto R = N;
-        constexpr auto C = N;
+    template <typename T, int R, int C> TMatrix<T, R, C> transpose(const TMatrix<T, R, C>& m) {
+        TMatrix<T, C, R> result;
 
-        auto result = TMatrix<T, R, C>();
+        for (int i = 0; i < R; i++) {
+            for (int j = 0; j < C; j++) {
+                result[i, j] = m[i, j];
+            }
+        }
+
+        return result;
+    }
+
+    template<typename T, int R, int C>
+    constexpr auto submatrix(const TMatrix<T, R, C>& mat, const int n, const int m) {
+        TMatrix<T, R - 1, C - 1 > result;
+
+        for (int ii = 0, i = 0; i < R; ++i) {
+            if (i == n) {
+                continue;
+            }
+
+            for (int jj = 0, j = 0; j < C; ++j) {
+                if (j == m) {
+                    continue;
+                }
+
+                result[ii, jj] = mat[i, j];
+                ++jj;
+            }
+
+            ++ii;
+        }
+
+        return result;
+    }
+
+    template<typename T>
+    constexpr int sign(int i, int j) {
+        return static_cast<T>((i + j) % 2 ? 1 : -1);
+    }
+    
+    template<typename T, int N>
+    constexpr T cofactor(const TMatrix<T, N, N>& m, int i, int j) {
+        return sign<T>(i, j) * determinant(submatrix(m, i, j));
+    }
+
+    template<typename T, int N>
+    constexpr TMatrix<T, N, N> cofactor(const TMatrix<T, N, N>& m) {
+        TMatrix<T, N, N> result;
+
+        for (int i = 0; i < N; ++i) {
+            for (int j = 0; j < N; ++j) {
+                result[i, j] = cofactor(m, i, j);
+            }
+        }
+
+        return result;
+    }
+
+    template <typename T, int N> constexpr T determinant(const TMatrix<T, N, N>& m) {
+        T result = T(0);
+
+        constexpr int i = 0;
+
+        for (int j = 0; j < N; j++) {
+            result += m[i, j] * cofactor(m, i, j);
+        }
+
+        return result;
+    }
+
+    template <typename T> constexpr T determinant(const TMatrix<T, 2, 2>& m) {
+        return m[1, 1] * m[0, 0] - m[0, 1] * m[1, 0];
+    }
+
+    template <typename T, int N> TMatrix<T, N, N> adjoint(const TMatrix<T, N, N>& matrix) {
+        return transpose(cofactor(matrix));
+    }
+
+    template <typename T> TMatrix<T, 2, 2> adjoint(const TMatrix<T, 2, 2>& matrix) {
+        TMatrix<T, 2, 2> result;
+
+        result[0, 0] = matrix[1, 1];
+        result[0, 1] = -matrix[0, 1];
+        result[1, 0] = -matrix[1, 0];
+        result[1, 1] = matrix[0, 0];
+
+        return result;
+    }
+
+    template <typename T, int N> TMatrix<T, N, N> inverse(const TMatrix<T, N, N>& m) {
+        return adjoint(m) / determinant(m);
+    }
+
+    template <typename T, int N> TMatrix<T, N, N> inverse(const TMatrix<T, N, N>& m, const T det) {
+        return adjoint(m) / det;
+    }
+
+    template <typename T = float, int N> auto matIdentity() {
+        auto result = TMatrix<T, N, N>();
 
         for (int i = 0; i < R; ++i) {
-            result(i, i) = static_cast<T>(1);
+            result[i, i] = static_cast<T>(1);
         }
 
         return result;
@@ -247,7 +298,7 @@ namespace xe {
         auto result = matIdentity<T, N>();
 
         for (int i = 0; i < N; ++i) {
-            result(i, i) = scale[i];
+            result[i, i] = scale[i];
         }
 
         return result;
@@ -465,77 +516,6 @@ namespace xe {
     using Matrix3 = TMatrix<float, 3, 3>;
     using Matrix4 = TMatrix<float, 4, 4>;
 
-    template <typename T, int R, int C> TMatrix<T, R, C> transpose(const TMatrix<T, R, C> &m) {
-        TMatrix<T, C, R> result;
-
-        for (int i = 0; i < R; i++) {
-            for (int j = 0; j < C; j++) {
-                result(j, i) = m(i, j);
-            }
-        }
-
-        return result;
-    }
-
-    template <typename T, int N> TMatrix<T, N, N> transpose(const TMatrix<T, N, N> &m) {
-        return transpose<T, N, N>(m);
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> inverse(const TMatrix<T, R, C> &m) {
-        return transpose(adjoint(m)) / determinant(m);
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> inverse(const TMatrix<T, R, C> &m, const T det) {
-        return transpose(adjoint(m)) / det;
-    }
-
-    template <typename T, int R, int C> T determinant(const TMatrix<T, R, C> &m) {
-        if constexpr (R == C && R > 0) {
-            if constexpr (R == 1) {
-                return m(0, 0);
-            }
-            if constexpr (R == 2) {
-                return m(1, 1) * m(0, 0) - m(0, 1) * m(1, 0);
-            } else {
-                T result = T(0);
-
-                const int i = 0;
-
-                for (int j = 0; j < C; j++) {
-                    const T factor = (j + 1) % 2 ? T(-1) : T(1);
-                    const T subdet = determinant(m.getSubMatrix(i, j));
-
-                    result += factor * m(i, j) * subdet;
-                }
-
-                return result;
-            }
-        }
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> adjoint(const TMatrix<T, R, C> &matrix) {
-        if constexpr (C == 2 && R == 2) {
-            TMatrix<T, R, C> result;
-
-            result(0, 0) = matrix(1, 1);
-            result(0, 1) = -matrix(0, 1);
-            result(1, 0) = -matrix(1, 0);
-            result(1, 1) = matrix(0, 0);
-
-            return result;
-        } else {
-            TMatrix<T, R, C> result;
-
-            for (int i = 0; i < R; ++i) {
-                for (int j = 0; j < C; ++j) {
-                    const T factor = ((i + j) % 2 == 1) ? static_cast<T>(1) : static_cast<T>(-1);
-                    result(i, j) = factor * determinant(matrix.getSubMatrix(i, j));
-                }
-            }
-
-            return result;
-        }
-    }
 
     template <typename T, int R, int C> std::ostream &operator<<(std::ostream &os, const xe::TMatrix<T, R, C> &m) {
         os << "xe::TMatrix<" << typeid(T).name() << ", " << R << ", " << C << "> {" << std::endl;
