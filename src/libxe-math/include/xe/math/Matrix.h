@@ -25,174 +25,114 @@ namespace xe {
 
     template <typename T, int R, int C> T determinant(const TMatrix<T, R, C> &m);
 
-    enum class MatrixOrder { RowMajor, ColumnMajor };
-
     /**
      * @brief NxM matrix struct, in row-major order.
      */
     template <typename T, int R, int C> struct TMatrix {
     private:
-        //! row-column accessor
-        union {
-            T element[R][C];
-            TVector<T, C> v[R];
-        };
+        T values[R * C] = {};
 
     public:
-        TMatrix() {
-            for (int i = 0; i < R; i++) {
-                v[i] = TVector<T, C>{};
+        static const int N = R * C;
+
+        using Matrix = TMatrix<T, R, C>;
+
+        using RowVector = TVector<T, C>;
+
+        using ColumnVector = TVector<T, R>;
+
+        constexpr TMatrix() = default;
+
+        constexpr explicit TMatrix(const T arr[N]) {
+            for (int i = 0; i < N; i++) {
+                values[i] = arr[i];
             }
         }
 
-        explicit TMatrix(const T *const values) {
-            assert(values);
-            std::memcpy(data(), values, R * C * sizeof(T));
-        }
-
-        explicit TMatrix(const std::initializer_list<T> il) {
-            assert(il.size() == R * C);
-
-            T *values = data();
-
-            for (const T value : il) {
-                *values = value;
-                values++;
-            }
-        }
-
-        explicit TMatrix(const std::array<TVector<T, C>, R> &rows) {
-            for (int i = 0; i < R; i++) {
-                for (int j = 0; j < C; j++) {
-                    v[i] = rows[i];
+        constexpr friend bool operator==(const Matrix& lhs, const Matrix& rhs) {
+            for (int i = 0; i < N; i++) {
+                if (!equals(lhs.values[i], rhs.values[i])) {
+                    return false;
                 }
             }
+
+            return true;
         }
 
-        explicit TMatrix(const TVector<T, R * C> &vector) {
-            T *values = data();
-
-            for (int i = 0; i < R * C; i++) {
-                values[i] = vector.values[i];
-            }
+        constexpr friend bool operator!=(const Matrix& lhs, const Matrix& rhs) {
+            return !(lhs == rhs);
         }
 
-        constexpr MatrixOrder order() const {
-            return MatrixOrder::RowMajor;
+        constexpr friend Matrix operator+(const Matrix& rhs) {
+            return rhs;
         }
 
-        bool operator==(const TMatrix<T, R, C> &other) const;
+        constexpr friend Matrix operator+(const Matrix& lhs, const Matrix& rhs) {
+            Matrix result;
 
-        bool operator!=(const TMatrix<T, R, C> &other) const;
-
-        TMatrix<T, R, C> operator+() const;
-
-        TMatrix<T, R, C> operator+(const TMatrix<T, R, C> &rhs) const;
-
-        TMatrix<T, R, C> operator-() const;
-
-        TMatrix<T, R, C> operator-(const TMatrix<T, R, C> &rhs) const;
-
-        template <int R2, int C2> TMatrix<T, R, C2> operator*(const TMatrix<T, R2, C2> &rhs) const;
-
-        TMatrix<T, R, C> operator/(const TMatrix<T, R, C> &rhs) const;
-
-        TMatrix<T, R, C> operator*(const T s) const;
-
-        TMatrix<T, R, C> operator/(const T s) const;
-
-        TMatrix<T, R, C> &operator+=(const TMatrix<T, R, C> &rhs);
-
-        TMatrix<T, R, C> &operator-=(const TMatrix<T, R, C> &rhs);
-
-        TMatrix<T, R, C> &operator*=(const TMatrix<T, R, C> &rhs);
-
-        TVector<T, R> operator*(const TVector<T, R> &v) const;
-
-        inline friend TVector<T, R> operator*(const TVector<T, R> &c, const TMatrix<T, R, C> &m) {
-            TVector<T, R> result;
-
-            for (int row = 0; row < R; row++) {
-                result[row] = dot(m.getColumn(row), c);
+            for (int i = 0; i < N; i++) {
+                result.values[i] = lhs.values[i] + rhs.values[i];
             }
 
             return result;
         }
 
-        inline friend TMatrix<T, R, C> operator*(const T s, const TMatrix<T, R, C> &m) {
-            return m * s;
+        constexpr friend Matrix& operator+=(Matrix& lhs, const Matrix& rhs) {
+            for (int i = 0; i < N; i++) {
+                lhs.values[i] += rhs.values[i];
+            }
+
+            return lhs;
         }
 
-        const TVector<T, C> &operator[](const size_t i) const {
-            assert(i < R);
+        constexpr friend Matrix operator-(const Matrix& rhs) {
+            Matrix result;
 
-            return v[i];
-        }
-
-        TVector<T, C> &operator[](const size_t i) {
-            assert(i < R);
-
-            return v[i];
-        }
-
-        T &operator()(const int i, const int j) {
-            assert(i >= 0);
-            assert(j >= 0);
-            assert(i < R);
-            assert(j < C);
-
-            return element[i][j];
-        }
-
-        const T operator()(const int i, const int j) const {
-            assert(i >= 0);
-            assert(j >= 0);
-            assert(i < R);
-            assert(j < C);
-
-            return element[i][j];
-        }
-
-        TVector<T, C> getRow(const int i) const {
-            assert(i >= 0);
-            assert(i < R);
-
-            TVector<T, C> result;
-
-            for (int j = 0; j < C; j++) {
-                result.values[j] = (*this)(i, j);
+            for (int i = 0; i < N; i++) {
+                result.values[i] = -rhs.values[i];
             }
 
             return result;
         }
 
-        TVector<T, R> getColumn(const int j) const {
-            assert(j >= 0);
-            assert(j < C);
+        constexpr friend Matrix operator-(const Matrix& lhs, const Matrix& rhs) {
+            Matrix result;
 
-            TVector<T, R> result;
-
-            for (int i = 0; i < R; i++) {
-                result.values[i] = (*this)(i, j);
+            for (int i = 0; i < N; i++) {
+                result.values[i] = lhs.values[i] - rhs.values[i];
             }
 
             return result;
         }
 
-        TMatrix<T, R, C> &setRow(const int i, const TVector<T, C> &r) {
-            for (int j = 0; j < C; j++) {
-                (*this)(i, j) = r[j];
+        constexpr friend Matrix& operator-=(Matrix& lhs, const Matrix& rhs) {
+            for (int i = 0; i < N; i++) {
+                lhs.values[i] -= rhs.values[i];
             }
 
-            return *this;
+            return lhs;
         }
 
-        TMatrix<T, R, C> &setColumn(const int j, const TVector<T, R> &c) {
-            for (int i = 0; i < R; i++) {
-                (*this)(i, j) = c[i];
+        constexpr friend Matrix operator*(const Matrix& lhs, const T rhs) {
+            Matrix result;
+
+            for (int i = 0; i < N; i++) {
+                result.values[i] = lhs.values[i] * rhs;
             }
 
-            return *this;
+            return result;
+        }
+
+        constexpr friend Matrix operator*(const T lhs, const Matrix& rhs) {
+            return rhs * lhs;
+        }
+
+        constexpr friend Matrix& operator*=(Matrix& lhs, const T rhs) {
+            for (int i = 0; i < N; i++) {
+                lhs.values[i] *= rhs;
+            }
+
+            return lhs;
         }
 
         auto getSubMatrix(const int row, const int column) const {
@@ -229,12 +169,12 @@ namespace xe {
             }
         }
 
-        T *data() {
-            return &element[0][0];
+        constexpr T *data() {
+            return &values[0];
         }
 
-        const T *data() const {
-            return &element[0][0];
+        constexpr const T *data() const {
+            return &values[0];
         }
 
     public:
@@ -524,157 +464,6 @@ namespace xe {
     using Matrix2 = TMatrix<float, 2, 2>;
     using Matrix3 = TMatrix<float, 3, 3>;
     using Matrix4 = TMatrix<float, 4, 4>;
-
-    template <typename T, int R, int C> bool TMatrix<T, R, C>::operator==(const TMatrix<T, R, C> &other) const {
-        const T *values = data();
-        const T *rhs_values = other.data();
-
-        for (int i = 0; i < R * C; i++) {
-            if (!equals(values[i], rhs_values[i])) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    template <typename T, int R, int C> bool TMatrix<T, R, C>::operator!=(const TMatrix<T, R, C> &other) const {
-        return !(*this == other);
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator+(const TMatrix<T, R, C> &rhs) const {
-        TMatrix<T, R, C> result;
-
-        T *result_values = result.data();
-
-        const T *lhs_values = data();
-        const T *rhs_values = rhs.data();
-
-        for (int i = 0; i < R * C; i++) {
-            result_values[i] = lhs_values[i] + rhs_values[i];
-        }
-
-        return result;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator-() const {
-        TMatrix<T, R, C> result;
-        T *result_values = result.data();
-
-        const T *lhs_values = data();
-
-        for (int i = 0; i < R * C; i++) {
-            result_values[i] = -lhs_values[i];
-        }
-
-        return result;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator+() const {
-        return *this;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator-(const TMatrix<T, R, C> &rhs) const {
-        TMatrix<T, R, C> result;
-
-        T *result_values = result.data();
-
-        const T *lhs_values = data();
-        const T *rhs_values = rhs.data();
-
-        for (int i = 0; i < R * C; i++) {
-            result_values[i] = lhs_values[i] - rhs_values[i];
-        }
-
-        return result;
-    }
-
-    template <typename T, int R, int C> template <int R2, int C2> TMatrix<T, R, C2> TMatrix<T, R, C>::operator*(const TMatrix<T, R2, C2> &rhs) const {
-        static_assert(R == C2);
-        static_assert(C == R2);
-
-        TMatrix<T, R, C2> result;
-
-        for (int i = 0; i < R; i++) {
-            for (int j = 0; j < C2; j++) {
-                const auto rowI = getRow(i);
-                const auto colJ = rhs.getColumn(j);
-                const auto mIJ = dot(rowI, colJ);
-
-                result(i, j) = mIJ;
-            }
-        }
-
-        return result;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator/(const TMatrix<T, R, C> &rhs) const {
-        return *this * inverse(rhs);
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator*(const T s) const {
-        TMatrix<T, R, C> result;
-
-        T *result_values = result.data();
-        const T *values = data();
-
-        for (int i = 0; i < R * C; i++) {
-            result_values[i] = values[i] * s;
-        }
-
-        return result;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> TMatrix<T, R, C>::operator/(const T s) const {
-        TMatrix<T, R, C> result;
-
-        T *result_values = result.data();
-        const T *values = data();
-
-        for (int i = 0; i < R * C; i++) {
-            result_values[i] = values[i] / s;
-        }
-
-        return result;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> &TMatrix<T, R, C>::operator+=(const TMatrix<T, R, C> &rhs) {
-        const T *rhs_values = rhs.data();
-        T *values = data();
-
-        for (int i = 0; i < R * C; i++) {
-            values[i] += rhs_values[i];
-        }
-
-        return *this;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> &TMatrix<T, R, C>::operator-=(const TMatrix<T, R, C> &rhs) {
-        const T *rhs_values = rhs.data();
-        T *values = data();
-
-        for (int i = 0; i < R * C; i++) {
-            values[i] -= rhs_values[i];
-        }
-
-        return *this;
-    }
-
-    template <typename T, int R, int C> TMatrix<T, R, C> &TMatrix<T, R, C>::operator*=(const TMatrix<T, R, C> &rhs) {
-        *this = *this * rhs;
-
-        return *this;
-    }
-
-    template <typename T, int R, int C> TVector<T, R> TMatrix<T, R, C>::operator*(const TVector<T, R> &c) const {
-        TVector<T, R> result;
-
-        for (int row = 0; row < R; row++) {
-            result[row] = dot(getRow(row), c);
-        }
-
-        return result;
-    }
 
     template <typename T, int R, int C> TMatrix<T, R, C> transpose(const TMatrix<T, R, C> &m) {
         TMatrix<T, C, R> result;

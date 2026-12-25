@@ -41,6 +41,125 @@ void main() {
 }
 )glsl";
 
+template<int R, int C>
+struct MatrixLayout_ColumnMajor {
+    constexpr size_t operator()(size_t row, size_t col) const {
+        return col * R + row;
+    }
+};
+
+template<int R, int C>
+struct MatrixLayout_RowMajor {
+    constexpr size_t operator()(size_t row, size_t col) const {
+        return row * C + col;
+    }
+};
+
+template<typename T, typename Indexer>
+class VectorView {
+public:
+    VectorView(T* values) : values(values) {
+        gsl_Expects(values);
+    }
+
+    T& operator[](const size_t j) {
+        constexpr Indexer indexer;
+        return values[indexer(j)];
+    }
+
+private:
+    T* values = nullptr;
+};
+
+template <
+    typename T, 
+    int N, 
+    int M, 
+    template<int R, int C> class Layout,
+    class Derived
+>
+struct MatrixOrder_ColumnRow : public Derived {
+    static constexpr int C = N;
+    static constexpr int R = M;
+    static constexpr Layout<R, C> layout;
+
+    struct VectorIndexer {
+        constexpr size_t operator() (size_t j) const {
+            const size_t col = 0;
+            const size_t row = j;
+
+            return layout(row, col);
+        }
+    };
+
+    VectorView<T, VectorIndexer> operator[](const size_t i) {
+        T* values = static_cast<Derived*>(this)->data();
+
+        const size_t col = i;
+        const size_t row = 0;
+
+        values += layout(row, col);
+
+        return VectorView<T, VectorIndexer>{values};
+    }
+};
+
+template <
+    typename T,
+    int N,
+    int M,
+    template<int R, int C> class Layout,
+    class Derived
+>
+struct MatrixOrder_RowColumn : public Derived {
+    static constexpr int R = N;
+    static constexpr int C = M;
+    static constexpr Layout<R, C> layout;
+
+    struct VectorIndexer {
+        constexpr size_t operator() (size_t j) const {
+            const size_t row = 0;
+            const size_t col = j;
+
+            return layout(row, col);
+        }
+    };
+
+    VectorView<T, VectorIndexer> operator[](const size_t i) {
+        T* values = static_cast<Derived*>(this)->data();
+
+        const size_t row = i;
+        const size_t col = 0;
+
+        values += layout(row, col);
+
+        return VectorView<T, VectorIndexer>{values};
+    }
+};
+
+template<
+    typename T, int N, int M,
+
+    template <int R, int C> class Layout,
+
+    template <
+        typename T,
+        int N,
+        int M,
+        template<int R, int C> class Layout,
+        class Derived
+    > class Order
+>
+class Matrix {
+public:
+    const T* data() const {
+
+    }
+
+private:
+    T values[N * M];
+};
+
 class Renderer {
 public:
     Renderer() {
@@ -90,9 +209,17 @@ public:
         gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
 
         {
-            xe::Matrix4 identity = xe::matIdentity<float, 4>();
-            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "modelView"), 1, GL_FALSE, identity.data());
-            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "projection"), 1, GL_FALSE, identity.data());
+            xe::Matrix4 modelView = xe::mat4Identity();
+
+            modelView *= xe::mat4RotationY(xe::radians(angle * 60.0f));
+            modelView *= xe::mat4LookAtRH({ 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "modelView"), 1, GL_FALSE, modelView.data());
+        }
+
+        {
+            const auto projection = xe::mat4Perspective(xe::radians(60.0f), 1.333f, 0.01f, 100.0f);
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "projection"), 1, GL_FALSE, projection.data());
         }
 
         gl::bindVertexArray(vao);
