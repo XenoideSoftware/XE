@@ -131,20 +131,25 @@ namespace xe {
             return lhs;
         }
 
-        constexpr friend Matrix operator*(const Matrix& lhs, const Matrix& rhs) {
-            Matrix result;
+        template<int P>
+        constexpr friend TMatrix<T, R, P> operator*(const Matrix& lhs, const TMatrix<T, C, P>& rhs) {
+            TMatrix<T, R, P> result;
 
             for (int i = 0; i < R; i++) {
-                for (int j = 0; j < C; j++) {
-                    result[i, j] += lhs[i, j] * rhs[j, i];
+                for (int j = 0; j < P; j++) {
+                    for (int k = 0; k < C; k++) {
+                        result[i, j] += lhs[i, k] * rhs[k, j];
+                    }
                 }
             }
-            
+
             return result;
         }
 
         constexpr friend Matrix& operator*=(Matrix& lhs, const Matrix& rhs) {
-            return lhs = lhs * rhs;
+            if constexpr (R == C) {
+                return lhs = lhs * rhs;
+            }
         }
 
         constexpr T& operator[](const size_t i, const size_t j) {
@@ -172,14 +177,23 @@ namespace xe {
         constexpr size_t size() const {
             return N;
         }
+
+        constexpr T& operator[](const size_t index) {
+            return values[index];
+        }
+
+        constexpr T operator[](const size_t index) const {
+            return values[index];
+        }
+
     };
 
-    template <typename T, int R, int C> TMatrix<T, R, C> transpose(const TMatrix<T, R, C>& m) {
+    template <typename T, int R, int C> TMatrix<T, C, R> transpose(const TMatrix<T, R, C>& m) {
         TMatrix<T, C, R> result;
 
         for (int i = 0; i < R; i++) {
             for (int j = 0; j < C; j++) {
-                result[i, j] = m[i, j];
+                result[i, j] = m[j, i];
             }
         }
 
@@ -249,53 +263,61 @@ namespace xe {
         return m[1, 1] * m[0, 0] - m[0, 1] * m[1, 0];
     }
 
-    template <typename T, int N> TMatrix<T, N, N> adjoint(const TMatrix<T, N, N>& matrix) {
+    template <typename T, int N> constexpr TMatrix<T, N, N> adjoint(const TMatrix<T, N, N>& matrix) {
         return transpose(cofactor(matrix));
     }
 
-    template <typename T> TMatrix<T, 2, 2> adjoint(const TMatrix<T, 2, 2>& matrix) {
+    template <typename T> constexpr TMatrix<T, 2, 2> adjoint(const TMatrix<T, 2, 2>& m) {
         TMatrix<T, 2, 2> result;
 
-        result[0, 0] = matrix[1, 1];
-        result[0, 1] = -matrix[0, 1];
-        result[1, 0] = -matrix[1, 0];
-        result[1, 1] = matrix[0, 0];
+        result[0, 0] = m[1, 1];
+        result[0, 1] = -m[0, 1];
+        result[1, 0] = -m[1, 0];
+        result[1, 1] = m[0, 0];
 
         return result;
     }
 
-    template <typename T, int N> TMatrix<T, N, N> inverse(const TMatrix<T, N, N>& m) {
+    template <typename T, int N> constexpr TMatrix<T, N, N> inverse(const TMatrix<T, N, N>& m) {
         return adjoint(m) / determinant(m);
     }
 
-    template <typename T, int N> TMatrix<T, N, N> inverse(const TMatrix<T, N, N>& m, const T det) {
+    template <typename T, int N> constexpr TMatrix<T, N, N> inverse(const TMatrix<T, N, N>& m, const T det) {
         return adjoint(m) / det;
     }
 
-    template <typename T = float, int N> auto matIdentity() {
+    template <typename T = float, int N = 4> constexpr auto matIdentity() {
         auto result = TMatrix<T, N, N>();
 
-        for (int i = 0; i < R; ++i) {
+        for (int i = 0; i < N; ++i) {
             result[i, i] = static_cast<T>(1);
         }
 
         return result;
     }
 
-    template <typename T = float> auto mat2Identity() {
-        return matIdentity<T, 2>();
+    template<typename T = float, int N = 4> constexpr auto matVectorCol(const TVector<T, N>& v) {
+        auto result = TMatrix<T, N, 1>();
+
+        for (int i = 0; i < N; i++) {
+            result[i] = v[i];
+        }
+
+        return result;
     }
 
-    template <typename T = float> auto mat3Identity() {
-        return matIdentity<T, 3>();
+    template<typename T = float, int N = 4> constexpr auto matVectorRow(const TVector<T, N>& v) {
+        auto result = TMatrix<T, 1, N>();
+
+        for (int i = 0; i < N; i++) {
+            result[i] = v[i];
+        }
+
+        return result;
     }
 
-    template <typename T = float> auto mat4Identity() {
-        return matIdentity<T, 4>();
-    }
-
-    template <typename T, int N> auto matScaling(const TVector<T, N> &scale) {
-        auto result = matIdentity<T, N>();
+    template <typename T = float, int N = 4> constexpr auto matScaling(const TVector<T, N> &scale) {
+        TMatrix<T, N> result;
 
         for (int i = 0; i < N; ++i) {
             result[i, i] = scale[i];
@@ -304,117 +326,97 @@ namespace xe {
         return result;
     }
 
-    template <typename T = float> auto mat2Scaling(const TVector<T, 2> &scale) {
-        return matScaling<T, 2>(scale);
-    }
+    template <typename T = float, int N = 4> constexpr auto matTranslation(const TVector<T, N - 1> &position) {
+        if constexpr (N == 3 || N == 4) {
+            auto result = matIdentity<T, N>();
 
-    template <typename T = float> auto mat3Scaling(const TVector<T, 3> &scale) {
-        return matScaling<T, 3>(scale);
-    }
+            for (int i = 0; i < N - 1; i++) {
+                result[N - 1][i] = position[i];
+            }
 
-    template <typename T = float> auto mat4Scaling(const TVector<T, 4> &scale) {
-        return matScaling<T, 4>(scale);
-    }
-
-    template <typename T, int N> auto matTranslation(const TVector<T, N - 1> &displace) {
-        constexpr auto R = N;
-        constexpr auto C = N;
-
-        auto result = matIdentity<T, N>();
-
-        for (int i = 0; i < R - 1; i++) {
-            result[i][C - 1] = displace[i];
+            return result;
         }
-
-        return result;
     }
 
-    template <typename T = float> auto mat3Translation(const TVector<T, 2> &displace) {
-        return matTranslation<T, 3>(displace);
-    }
-
-    template <typename T = float> auto mat4Translation(const TVector<T, 3> &displace) {
-        return matTranslation<T, 4>(displace);
-    }
-
-    template <typename T, int N> auto matRotationX(const T radians) {
+    template <typename T = float, int N = 4> constexpr auto matRotationX(const T radians) {
         if constexpr (N == 3 || N == 4) {
             auto result = matIdentity<T, N>();
 
             const T cos = std::cos(radians);
             const T sin = std::sin(radians);
 
-            result(1, 1) = cos;
-            result(2, 2) = cos;
+            result[1, 1] = cos;
+            result[2, 2] = cos;
 
-            result(1, 2) = -sin;
-            result(2, 1) = sin;
+            result[1, 2] = sin;
+            result[2, 1] = -sin;
 
             return result;
         }
     }
 
-    template <typename T = float> auto mat3RotationX(const T radians) {
-        return matRotationX<T, 3>(radians);
-    }
-
-    template <typename T = float> auto mat4RotationX(const T radians) {
-        return matRotationX<T, 4>(radians);
-    }
-
-    template <typename T, int N> auto matRotationY(const T radians) {
+    template <typename T = float, int N = 4> constexpr auto matRotationY(const T radians) {
         if constexpr (N == 3 || N == 4) {
             auto result = matIdentity<T, N>();
 
             const T cos = std::cos(radians);
             const T sin = std::sin(radians);
 
-            result(0, 0) = cos;
-            result(2, 2) = cos;
-            result(0, 2) = sin;
-            result(2, 0) = -sin;
+            result[0, 0] = cos;
+            result[2, 2] = cos;
+            result[0, 2] = sin;
+            result[2, 0] = -sin;
 
             return result;
         }
     }
 
-    template <typename T = float> auto mat3RotationY(const T radians) {
-        return matRotationY<T, 3>(radians);
-    }
-
-    template <typename T = float> auto mat4RotationY(const T radians) {
-        return matRotationY<T, 4>(radians);
-    }
-
-    template <typename T, int N> auto matRotationZ(const T radians) {
+    template <typename T = float, int N = 4> constexpr auto matRotationZ(const T radians) {
         if constexpr (N == 2 || N == 3 || N == 4) {
             auto result = matIdentity<T, N>();
 
             const T cos = std::cos(radians);
             const T sin = std::sin(radians);
 
-            result(0, 0) = cos;
-            result(1, 1) = cos;
-            result(0, 1) = -sin;
-            result(1, 0) = sin;
+            result[0, 0] = cos;
+            result[1, 1] = cos;
+            result[0, 1] = -sin;
+            result[1, 0] = sin;
 
             return result;
         }
     }
 
-    template <typename T = float> auto mat2Rotation(const T radians) {
-        return matRotationZ<T, 2>(radians);
+    /**
+     * @brief Computes a skew-symmetrix matrix.
+     * 
+     * Encodes a cross product into a Matrix, satisfying transpose(M) = -M
+     * 
+     * [ 0   -u.z  u.y]
+     * [ u.z  0   -u.x]
+     * [-u.y  u.x  0  ]
+     * 
+     */
+    template<typename T>
+    constexpr TMatrix<T, 3, 3> matSkew(const TVector<T, 3>& u) {
+        TMatrix<T, 3, 3> result;
+
+        // Z
+        result[1, 0] = u.z;
+        result[0, 1] = -u.z;
+
+        // Y
+        result[2, 0] = -u.y;
+        result[0, 2] = u.y;
+
+        // X
+        result[2, 1] = u.x;
+        result[1, 2] = -u.x;
+
+        return result;
     }
 
-    template <typename T = float> auto mat3RotationZ(const T radians) {
-        return matRotationZ<T, 3>(radians);
-    }
-
-    template <typename T = float> auto mat4RotationZ(const T radians) {
-        return matRotationZ<T, 4>(radians);
-    }
-
-    template <typename T, int N> static auto matRotation(const T rads, const TVector<T, 3> &axis) {
+    template <typename T, int N> auto matRotation(const T rads, const TVector<T, 3> &axis) {
         if constexpr (N == 3 || N == 4) {
             assert(!std::isnan(rads));
             assert(!std::isinf(rads));
@@ -426,13 +428,8 @@ namespace xe {
 
             TVector<T, 3> V = normalize(axis);
 
-            const auto c1 = TVector<T, 3>{static_cast<T>(0), -V.z, V.y};
-            const auto c2 = TVector<T, 3>{V.z, static_cast<T>(0), -V.x};
-            const auto c3 = TVector<T, 3>{-V.y, V.x, static_cast<T>(0)};
-
-            const auto matS = TMatrix<T, 3, 3>::columns({c1, c2, c3});
-
-            const auto matUUT = TMatrix<T, 3, 1>{V} * TMatrix<T, 1, 3>{V};
+            const auto matS = matSkew(V);
+            const auto matUUT = matVectorCol(V) * matVectorRow(V);
             const auto tempResult = matUUT + cos * (I - matUUT) + sin * matS;
 
             auto result = matIdentity<T, N>();
