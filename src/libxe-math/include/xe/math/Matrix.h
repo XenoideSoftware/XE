@@ -160,6 +160,14 @@ namespace xe {
             return values[indexOf(i, j)];
         }
 
+        constexpr const TVector<T, C>& operator[] (const size_t i) const { 
+            return *reinterpret_cast<const TVector<T, C>*>(values + indexOf(i, 0));
+        }
+
+        constexpr TVector<T, C>& operator[] (const size_t i) {
+            return *reinterpret_cast<TVector<T, C>*>(values + indexOf(i, 0));
+        }
+
     private:
         size_t indexOf(const size_t i, const size_t j) const {
             return i * R + j;
@@ -177,15 +185,6 @@ namespace xe {
         constexpr size_t size() const {
             return N;
         }
-
-        constexpr T& operator[](const size_t index) {
-            return values[index];
-        }
-
-        constexpr T operator[](const size_t index) const {
-            return values[index];
-        }
-
     };
 
     template <typename T, int R, int C> TMatrix<T, C, R> transpose(const TMatrix<T, R, C>& m) {
@@ -294,6 +293,20 @@ namespace xe {
         }
 
         return result;
+    }
+
+    template<typename T = float, int N = 4> constexpr auto matRows(const TVector<T, N> rows[N]) {
+        auto result = TMatrix<T, N, N>();
+
+        for (int i = 0; i < N; ++i) {
+            result[i] = rows[i];
+        }
+
+        return result;
+    }
+
+    template<typename T = float, int N = 4> constexpr auto matCols(const TVector<T, N> cols[N]) {
+        return transpose(matRows(cols));
     }
 
     template<typename T = float, int N = 4> constexpr auto matVectorCol(const TVector<T, N>& v) {

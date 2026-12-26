@@ -209,9 +209,9 @@ public:
         gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
 
         {
-            xe::Matrix4 modelView = xe::mat4Identity();
+            xe::Matrix4 modelView = xe::matIdentity();
 
-            modelView *= xe::mat4RotationY(xe::radians(angle * 60.0f));
+            modelView *= xe::matRotationY(xe::radians(angle * 60.0f));
             modelView *= xe::mat4LookAtRH({ 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
 
             gl::uniformMatrix4fv(gl::getUniformLocation(prog, "modelView"), 1, GL_FALSE, modelView.data());
