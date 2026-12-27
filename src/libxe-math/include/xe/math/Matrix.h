@@ -13,23 +13,10 @@
 #include "Vector.h"
 
 namespace xe {
-    template <typename T, int C, int R> struct TMatrix;
-
-    template <typename T, int C, int R> TMatrix<T, C, R> transpose(const TMatrix<T, C, R> &m);
-
-    template <typename T, int C, int R> TMatrix<T, C, R> inverse(const TMatrix<T, C, R> &m);
-
-    template <typename T, int C, int R> TMatrix<T, C, R> inverse(const TMatrix<T, C, R> &m, const T abs);
-
-    template <typename T, int C, int R> TMatrix<T, C, R> adjoint(const TMatrix<T, C, R> &matrix);
-
-    template <typename T, int C, int R> T determinant(const TMatrix<T, C, R> &m);
-
     /**
      * @brief GLSL-compliant matrix type
      */
     template <typename T, int C, int R> struct TMatrix {
-    public:
         static const int N = C * R;
 
     private:
@@ -516,8 +503,8 @@ namespace xe {
         auto result = TMatrix<T, 4, 4>{};
         result[0] = TVector<T, 4>{f / a, T(0), T(0), T(0)};
         result[1] = TVector<T, 4>{T(0), f, T(0), T(0)};
-        result[2] = TVector<T, 4>{T(0), T(0), (zfar + znear) / zdiff, (T(2) * zfar * znear) / zdiff};
-        result[3] = TVector<T, 4>{T(0), T(0), T(-1), T(0)};
+        result[2] = TVector<T, 4>{T(0), T(0), (zfar + znear) / zdiff, T(-1)};
+        result[3] = TVector<T, 4>{T(0), T(0), (T(2) * zfar * znear) / zdiff, T(0)};
 
         return result;
     }

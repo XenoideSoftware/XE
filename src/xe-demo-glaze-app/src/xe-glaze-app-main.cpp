@@ -22,10 +22,14 @@ layout(location = 1) in vec4 color;
 
 uniform mat4 mvp;
 
+uniform mat4 matA;
+uniform mat4 matB;
+
 out vec4 vertColor;
 
 void main() {
     gl_Position = mvp * vec4(position, 1.0);
+    // gl_Position = (matA * matB) * vec4(position, 1.0);
     vertColor = color;
 }
 )glsl";
@@ -89,17 +93,27 @@ public:
         gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
 
         {
-            // auto rot = xe::matRotationZ(xe::radians(angle * 60.0f));
-
             xe::Matrix4 mvp = xe::matIdentity();
-
-            // auto rot2 = mvp * rot;
-
-             mvp *= xe::matRotationZ(xe::radians(angle * 60.0f));
-            // mvp *= xe::mat4LookAtRH({ 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
-            // mvp *= xe::mat4Perspective(xe::radians(60.0f), 1.333f, 0.01f, 100.0f);
-
+            mvp *= xe::mat4Perspective(xe::radians(60.0f), 1.333f, 0.01f, 100.0f);
+            mvp *= xe::mat4LookAtRH({ 0.0f, 2.5f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+            // mvp *= xe::matTranslation({0.0f, 0.0f, -0.5f});
+            // mvp *= xe::matRotationY(xe::radians(angle * 60.0f));
             gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, mvp.data());
+
+            // NOTE: Kept for matrix op debugging
+            /*
+            xe::Matrix4 mvp = xe::matIdentity();
+            auto matA = xe::matTranslation({0.5f, 0.0f, 0.0f});
+            auto matB = xe::matRotationZ(xe::radians(angle * 60.0f));
+
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "matA"), 1, GL_FALSE, matA.data());
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "matB"), 1, GL_FALSE, matB.data());
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, (matA * matB).data());
+
+            mvp *= matA;
+            mvp *= matB;
+            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE,  mvp.data());
+            */
         }
 
         gl::bindVertexArray(vao);
