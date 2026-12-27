@@ -13,29 +13,30 @@
 #include "Vector.h"
 
 namespace xe {
-    template <typename T, int R, int C> struct TMatrix;
+    template <typename T, int C, int R> struct TMatrix;
 
-    template <typename T, int R, int C> TMatrix<T, R, C> transpose(const TMatrix<T, R, C> &m);
+    template <typename T, int C, int R> TMatrix<T, C, R> transpose(const TMatrix<T, C, R> &m);
 
-    template <typename T, int R, int C> TMatrix<T, R, C> inverse(const TMatrix<T, R, C> &m);
+    template <typename T, int C, int R> TMatrix<T, C, R> inverse(const TMatrix<T, C, R> &m);
 
-    template <typename T, int R, int C> TMatrix<T, R, C> inverse(const TMatrix<T, R, C> &m, const T abs);
+    template <typename T, int C, int R> TMatrix<T, C, R> inverse(const TMatrix<T, C, R> &m, const T abs);
 
-    template <typename T, int R, int C> TMatrix<T, R, C> adjoint(const TMatrix<T, R, C> &matrix);
+    template <typename T, int C, int R> TMatrix<T, C, R> adjoint(const TMatrix<T, C, R> &matrix);
 
-    template <typename T, int R, int C> T determinant(const TMatrix<T, R, C> &m);
+    template <typename T, int C, int R> T determinant(const TMatrix<T, C, R> &m);
 
     /**
-     * @brief RxC matrix struct,
+     * @brief GLSL-compliant matrix type
      */
-    template <typename T, int R, int C> struct TMatrix {
+    template <typename T, int C, int R> struct TMatrix {
+    public:
+        static const int N = C * R;
+
     private:
-        T values[R * C] = {};
+        T values[N] = {};
 
     public:
-        static const int N = R * C;
-
-        using Matrix = TMatrix<T, R, C>;
+        using Matrix = TMatrix<T, C, R>;
 
         constexpr TMatrix() = default;
 
@@ -131,49 +132,11 @@ namespace xe {
             return lhs;
         }
 
-        template<int P>
-        constexpr friend TMatrix<T, R, P> operator*(const Matrix& lhs, const TMatrix<T, C, P>& rhs) {
-            TMatrix<T, R, P> result;
-
-            for (int i = 0; i < R; i++) {
-                for (int j = 0; j < P; j++) {
-                    for (int k = 0; k < C; k++) {
-                        result[i, j] += lhs[i, k] * rhs[k, j];
-                    }
-                }
-            }
-
-            return result;
-        }
-
-        constexpr friend Matrix& operator*=(Matrix& lhs, const Matrix& rhs) {
-            if constexpr (R == C) {
-                return lhs = lhs * rhs;
-            }
-        }
-
-        constexpr T& operator[](const size_t i, const size_t j) {
-            return values[indexOf(i, j)];
-        }
-
-        constexpr T operator[](const size_t i, const size_t j) const {
-            return values[indexOf(i, j)];
-        }
-
-        constexpr const TVector<T, C>& operator[] (const size_t i) const { 
-            return *reinterpret_cast<const TVector<T, C>*>(values + indexOf(i, 0));
-        }
-
-        constexpr TVector<T, C>& operator[] (const size_t i) {
-            return *reinterpret_cast<TVector<T, C>*>(values + indexOf(i, 0));
-        }
-
-    private:
-        size_t indexOf(const size_t i, const size_t j) const {
+        //! column-row indexing
+        constexpr size_t indexOf(const size_t i, const size_t j) const {
             return i * R + j;
         }
 
-    public:
         constexpr T *data() {
             return &values[0];
         }
@@ -185,10 +148,70 @@ namespace xe {
         constexpr size_t size() const {
             return N;
         }
+
+        constexpr T& operator[](const size_t i, const size_t j) {
+            return values[indexOf(i, j)];
+        }
+
+        constexpr T operator[](const size_t i, const size_t j) const {
+            return values[indexOf(i, j)];
+        }
+
+        //! returns a column as a vector const reference
+        constexpr const TVector<T, C>& operator[] (const size_t i) const {
+            return *reinterpret_cast<const TVector<T, C>*>(values + indexOf(i, 0));
+        }
+
+        //! returns a column as a vector reference
+        constexpr TVector<T, C>& operator[] (const size_t i) {
+            return *reinterpret_cast<TVector<T, C>*>(values + indexOf(i, 0));
+        }
+
+        constexpr TVector<T, R> column(const size_t i) const {
+            TVector<T, R> result;
+
+            for (int j = 0; j < R; j++) {
+                result[j] = (*this)[i, j];
+            }
+
+            return result;
+        }
+
+        constexpr TVector<T, C> row(const size_t j) const {
+            TVector<T, C> result;
+
+            for (int i = 0; i < C; i++) {
+                result[i] = (*this)[i, j];
+            }
+
+            return result;
+        }
+
+        template<int P>
+        constexpr friend TMatrix<T, C, R> operator*(const TMatrix<T, P, R>& lhs, const TMatrix<T, C, P>& rhs) {
+            TMatrix<T, C, R> result;
+
+            for (int i = 0; i < C; i++) {
+                for (int j = 0; j < R; j++) {
+                    auto row = lhs.row(j);
+                    auto col = rhs.column(i);
+
+                    result[i, j] = dot(row, col);
+                }
+            }
+
+            return result;
+        }
+
+        constexpr friend Matrix& operator*=(Matrix& lhs, const Matrix& rhs) {
+            if constexpr (R == C) {
+                return lhs = lhs * rhs;
+            }
+        }
     };
 
-    template <typename T, int R, int C> TMatrix<T, C, R> transpose(const TMatrix<T, R, C>& m) {
-        TMatrix<T, C, R> result;
+    template <typename T, int C, int R> TMatrix<T, R, C> transpose(const TMatrix<T, C, R>& m) {
+        TMatrix<T, R, C> result;
 
         for (int i = 0; i < R; i++) {
             for (int j = 0; j < C; j++) {
@@ -199,9 +222,9 @@ namespace xe {
         return result;
     }
 
-    template<typename T, int R, int C>
-    constexpr auto submatrix(const TMatrix<T, R, C>& mat, const int n, const int m) {
-        TMatrix<T, R - 1, C - 1 > result;
+    template<typename T, int C, int R>
+    constexpr auto submatrix(const TMatrix<T, C, R>& mat, const int n, const int m) {
+        TMatrix<T, C - 1, R - 1 > result;
 
         for (int ii = 0, i = 0; i < R; ++i) {
             if (i == n) {
@@ -330,7 +353,7 @@ namespace xe {
     }
 
     template <typename T = float, int N = 4> constexpr auto matScaling(const TVector<T, N> &scale) {
-        TMatrix<T, N> result;
+        TMatrix<T, N, N> result;
 
         for (int i = 0; i < N; ++i) {
             result[i, i] = scale[i];
@@ -526,8 +549,7 @@ namespace xe {
     using Matrix3 = TMatrix<float, 3, 3>;
     using Matrix4 = TMatrix<float, 4, 4>;
 
-
-    template <typename T, int R, int C> std::ostream &operator<<(std::ostream &os, const xe::TMatrix<T, R, C> &m) {
+    template <typename T, int C, int R> std::ostream &operator<<(std::ostream &os, const xe::TMatrix<T, C, R> &m) {
         os << "xe::TMatrix<" << typeid(T).name() << ", " << R << ", " << C << "> {" << std::endl;
 
         for (int i = 0; i < R; ++i) {
@@ -556,7 +578,7 @@ namespace xe {
 
     using mat4 = Matrix4;
 
-    template <typename T, int R, int C> using tmat = TMatrix<T, R, C>;
+    template <typename T, int C, int R> using tmat = TMatrix<T, C, R>;
 
 } // namespace xe
 

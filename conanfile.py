@@ -26,9 +26,9 @@ class xeRecipe(ConanFile):
         "with_tests": True,
         "with_renderer_gl": True,
         "with_renderer_vk": False,
-        "with_tool_ktxc": True,
-        "with_tool_gltfc": True,
-        "with_tool_gltfv": True,
+        "with_tool_ktxc": False,
+        "with_tool_gltfc": False,
+        "with_tool_gltfv": False,
     }
 
     # Sources are located in the same place as this recipe, copy them to the recipe
@@ -51,6 +51,7 @@ class xeRecipe(ConanFile):
 
         self.requires("fmt/[>=11 <12]")
         self.requires("gsl-lite/1.1.0")
+        self.requires("imgui/1.92.2b")
 
         if self.options.get_safe("with_renderer_vk"):
             self.requires("vulkan-loader/1.4.313.0")
@@ -70,7 +71,6 @@ class xeRecipe(ConanFile):
             self.requires("cgltf/1.13")
 
         if self.options.get_safe("with_tool_gltfv"):
-            self.requires("imgui/1.92.2b")
             self.requires("sdl/2.32.10")
 
     def _enumerate_imgui_backends(self):

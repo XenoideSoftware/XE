@@ -1,6 +1,8 @@
 
 add_subdirectory ("libxe-core")
 add_subdirectory ("libxe-graphics")
+add_subdirectory ("libxe-graphics-gl")
+add_subdirectory ("libxe-graphics-gl3")
 add_subdirectory ("libxe-input")
 add_subdirectory ("libxe-io")
 add_subdirectory ("libxe-math")
@@ -11,19 +13,6 @@ add_subdirectory ("libxe-imgui")
 if (XE_ENABLE_PLUGIN_DEVIL)
     add_subdirectory ("libxe-graphics-il")
 endif ()
-
-if (XE_ENABLE_PLUGIN_GL_GLFW)
-    add_subdirectory ("libxe-graphics-gl")
-    add_subdirectory ("libxe-graphics-gl3")
-endif()
-
-if (XE_ENABLE_TESTING)
-    add_subdirectory ("libxe-core-test")
-    add_subdirectory ("libxe-geometry-test")
-    add_subdirectory ("libxe-graphics-gl-test")
-    add_subdirectory ("libxe-math-test")
-    add_subdirectory ("libxe-scene-test")
-endif()
 
 if (XE_ENABLE_TOOL_GLTFV)
     add_subdirectory ("xe-gltf-view")
