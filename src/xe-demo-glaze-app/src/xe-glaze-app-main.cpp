@@ -7,6 +7,7 @@
 #include <concepts>
 #include <memory>
 #include <optional>
+#include <vector>
 #include <gsl/gsl-lite.hpp>
 
 #include "GraphicsContext.h"
@@ -44,35 +45,41 @@ void main() {
 }
 )glsl";
 
+
+struct Mesh {
+    glaze::Unique<gl::VertexArray> vao;
+    glaze::Unique<gl::BufferId> coordBuffer;
+    glaze::Unique<gl::BufferId> colorBuffer;
+
+    gl::PrimitiveType primitive = gl::PrimitiveType::ePoints;
+    size_t count = 0;
+};
+
+
+struct MeshData {
+    std::vector<xe::Vector3> coords;
+    std::vector<xe::Vector4> colors;
+};
+
+
 class Renderer {
 public:
     Renderer() {
-        vao = glaze::makeUnique<gl::VertexArray>();
-        gl::bindVertexArray(vao);
+        MeshData triangleData;
 
-        const float coords[] = {
-            0.0f, 0.5f, 0.0f,
-            -0.433f, -0.25f, 0.0f,
-            0.433f, -0.25f, 0.0f
+        triangleData.coords = {
+            { 0.0f, 0.5f, 0.0f },
+            { -0.433f, -0.25f, 0.0f },
+            { 0.433f, -0.25f, 0.0f }
         };
 
-        coordBuffer = glaze::makeUnique<gl::BufferId>();
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, coordBuffer);
-        gl::bufferData(gl::BufferTarget::eArrayBuffer, sizeof(coords), coords, gl::BufferUsage::eStaticDraw);
-        gl::vertexAttribPointer(gl::AttribLocation(0), 3, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
-        gl::enableVertexAttribArray(gl::AttribLocation(0));
-
-        const float colors[] = {
-            1.0f, 0.0f, 0.0f, 1.0f,
-            0.0f, 1.0f, 0.0f, 1.0f,
-            0.0f, 0.0f, 1.0f, 1.0f,
+        triangleData.colors = {
+            { 1.0f, 0.0f, 0.0f, 1.0f },
+            { 0.0f, 1.0f, 0.0f, 1.0f },
+            { 0.0f, 0.0f, 1.0f, 1.0f },
         };
 
-        colorBuffer = glaze::makeUnique<gl::BufferId>();
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, colorBuffer);
-        gl::bufferData(gl::BufferTarget::eArrayBuffer, sizeof(colors), colors, gl::BufferUsage::eStaticDraw);
-        gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
-        gl::enableVertexAttribArray(gl::AttribLocation(1));
+        triangleMesh = createMesh(triangleData);
 
         // Shader program
         prog = createProgram(VERT_SRC, FRAG_SRC);
@@ -117,14 +124,49 @@ public:
             */
         }
 
-        gl::bindVertexArray(vao);
-        gl::drawArrays(gl::PrimitiveType::eTriangles, 0, 3);
+        gl::bindVertexArray(triangleMesh.vao);
+        gl::drawArrays(triangleMesh.primitive, 0, triangleMesh.count);
         gl::bindVertexArray({});
 
         gl::useProgram({});
     }
 
 private:
+    template<typename T>
+    glaze::Unique<gl::BufferId> createBuffer(gl::BufferTarget target, std::span<T> values, gl::BufferUsage usage = gl::BufferUsage::eDynamicDraw) const {
+        auto buffer = glaze::makeUnique<gl::BufferId>();
+        gl::bindBuffer(target, buffer);
+        gl::bufferData(target, sizeof(T) * values.size(), values.data(), usage);
+
+        return buffer;
+    }
+
+    Mesh createMesh(const MeshData& data) const {
+        gsl_Expects(!data.coords.empty());
+        gsl_Expects(data.coords.size() == data.colors.size());
+
+        Mesh mesh;
+
+        mesh.primitive = gl::PrimitiveType::eTriangles;
+        mesh.count = data.colors.size();
+
+        mesh.coordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.coords });
+        mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
+
+        mesh.vao = glaze::makeUnique<gl::VertexArray>();
+        gl::bindVertexArray(mesh.vao);
+
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.coordBuffer);
+        gl::vertexAttribPointer(gl::AttribLocation(0), 3, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
+        gl::enableVertexAttribArray(gl::AttribLocation(0));
+
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.colorBuffer);
+        gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
+        gl::enableVertexAttribArray(gl::AttribLocation(1));
+
+        return mesh;
+    }
+    
     glaze::Unique<gl::Shader> compileShader(gl::ShaderType type, const char* src) {
         auto shader = glaze::makeUnique<gl::Shader>(type);
 
@@ -159,10 +201,9 @@ private:
         return prog;
     }
 
-    glaze::Unique<gl::VertexArray> vao;
-    glaze::Unique<gl::BufferId> coordBuffer;
-    glaze::Unique<gl::BufferId> colorBuffer;
     glaze::Unique<gl::Program> prog;
+
+    Mesh triangleMesh;
     
     float angle = 0.0f;
 };
