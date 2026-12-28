@@ -188,6 +188,45 @@ MeshData makeMeshDataFloorGrid() {
     return meshData;
 }
 
+//! RGBA image data 
+//! Input for texture maps
+struct ImageData {
+    int width = 0;
+    int height = 0;
+
+    std::vector<std::uint8_t> pixels;
+};
+
+ImageData makeImageDataCheckerboard() {
+    const int checkerSize = 16;
+
+    ImageData imageData;
+    imageData.width = 256;
+    imageData.height = 256;
+    imageData.pixels.resize(imageData.width * imageData.height * 4);
+
+    bool sign = true;
+
+    int pixelOffset = 0;
+
+    for (int i = 0; i < imageData.width; i++) {
+        for (int j = 0; j < imageData.height; j++) {
+            const int tileX = i / checkerSize;
+            const int tileY = j / checkerSize;
+
+            const bool sign = (tileX + tileY) % 2;
+
+            const std::uint8_t c = sign ? 255 : 0;
+            imageData.pixels[pixelOffset++] = c;
+            imageData.pixels[pixelOffset++] = c;
+            imageData.pixels[pixelOffset++] = c;
+            imageData.pixels[pixelOffset++] = 255;
+        }
+    }
+
+    return imageData;
+}
+
 class Renderer {
 public:
     Renderer() {
