@@ -116,6 +116,22 @@ namespace xe {
 
         explicit TVector(const T *values);
 
+        explicit TVector(const TVector<T, N - 1>& v, T value) {
+            for (int i = 0; i < N - 1; i++) {
+                this->values[i] = v[i];
+            }
+
+            this->values[N - 1] = value;
+        }
+
+        explicit TVector(T value, const TVector<T, N - 1>& v) {
+            this->values[0] = value;
+
+            for (int i = 1; i < N; i++) {
+                this->values[i] = v[i];
+            }
+        }
+
         TVector<T, N> operator+() const;
 
         TVector<T, N> operator-() const;
@@ -169,6 +185,27 @@ namespace xe {
         }
     };
 
+    /*
+    constexpr int SWIZZLE_X = 0x00;
+    constexpr int SWIZZLE_Y = 0x01;
+    constexpr int SWIZZLE_Z = 0x02;
+    constexpr int SWIZZLE_W = 0x03;
+
+    enum Swizzle3 {
+        XXX = SWIZZLE_X | (SWIZZLE_X << 2) | (SWIZZLE_X << 4),
+        XXY = SWIZZLE_X | (SWIZZLE_X << 2) | (SWIZZLE_Y << 4),
+    };
+
+    template<typename T, int N> constexpr TVector<T, 3> swizzle(const TVector<T, N> &v, Swizzle3 params) {
+        TVector<T, 3> result;
+
+        for (int i = 0; i < 3; i++) {
+            result[i] = v[static_cast<int>(fields[i])];
+        }
+
+        return result;
+    }
+    */
     template <typename T, int N> T dot(const TVector<T, N> &v1, const TVector<T, N> &v2) {
         T sum = T(0);
 

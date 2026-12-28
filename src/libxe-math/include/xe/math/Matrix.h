@@ -195,6 +195,18 @@ namespace xe {
                 return lhs = lhs * rhs;
             }
         }
+
+        constexpr friend TVector<T, R> operator*(const TMatrix<T, C, R>& lhs, const TVector<T, R>& rhs) {
+            TVector<T, R> result;
+
+            for (int j = 0; j < R; j++) {
+                auto row = lhs.row(j);
+
+                result[j] = dot(row, rhs);
+            }
+
+            return result;
+        }
     };
 
     template <typename T, int C, int R> TMatrix<T, R, C> transpose(const TMatrix<T, C, R>& m) {

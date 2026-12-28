@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include <map>
 #include <gsl/gsl-lite.hpp>
 
 #include "GraphicsContext.h"
@@ -159,21 +160,6 @@ MeshData makeMeshDataEllipsoid() {
     return meshData;
 }
 
-enum class Action {
-    CameraMoveForward,
-    CameraMoveBackward,
-    CameraZoomIn,
-    CameraZoomOut
-};
-
-struct CameraMovementAction {
-    xe::Vector3 direction;
-};
-
-struct CameraZoomAction {
-    float delta = 0.0f;
-};
-
 class Renderer {
 public:
     Renderer() {
@@ -210,9 +196,48 @@ public:
         prog = createProgram(VERT_SRC, FRAG_SRC);
     }
 
-    void update(float frameTime) {
+    void update(float frameTime, ActionFlags flags) {
         for (RenderItem& item : renderItems) {
             item.rotationY += 60.0f * frameTime * item.rotationRate;
+        }
+
+        if (isActivated(flags, CameraTurnLeft) || isActivated(flags, CameraTurnRight)) {
+            float turnSpeed = 0.0f;
+
+            if (isActivated(flags, CameraTurnLeft)) {
+                turnSpeed = -60.0f;
+            }
+
+            if (isActivated(flags, CameraTurnRight)) {
+                turnSpeed = 60.0f;
+            }
+
+            const float yaw = turnSpeed * frameTime;
+            const float distance = norm(camera.lookAt - camera.position);
+
+            xe::Vector3 direction = normalize(camera.lookAt - camera.position);
+            xe::Matrix4 rotation = xe::matRotationY(xe::radians(yaw));
+            xe::Vector4 direction4 = rotation * xe::Vector4(direction, 0.0f);
+
+            direction = {
+                direction4.x, direction4.y, direction4.z
+            };
+
+            camera.lookAt = camera.position + distance * direction;
+        }
+
+        if (isActivated(flags, CameraMoveBackward) || isActivated(flags, CameraMoveForward)) {
+            const xe::Vector3 displacement = frameTime * normalize(camera.lookAt - camera.position);
+
+            if (isActivated(flags, CameraMoveForward)) {
+                camera.position += displacement;
+                camera.lookAt += displacement;
+            }
+
+            if (isActivated(flags, CameraMoveBackward)) {
+                camera.position -= displacement;
+                camera.lookAt -= displacement;
+            }
         }
     }
 
