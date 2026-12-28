@@ -196,19 +196,19 @@ public:
         prog = createProgram(VERT_SRC, FRAG_SRC);
     }
 
-    void update(float frameTime, ActionFlags flags) {
+    void update(float frameTime, ActionFlags actionFlags) {
         for (RenderItem& item : renderItems) {
             item.rotationY += 60.0f * frameTime * item.rotationRate;
         }
 
-        if (isActivated(flags, CameraTurnLeft) || isActivated(flags, CameraTurnRight)) {
+        if (isActivated(actionFlags, CameraTurnLeft) || isActivated(actionFlags, CameraTurnRight)) {
             float turnSpeed = 0.0f;
 
-            if (isActivated(flags, CameraTurnLeft)) {
+            if (isActivated(actionFlags, CameraTurnLeft)) {
                 turnSpeed = -60.0f;
             }
 
-            if (isActivated(flags, CameraTurnRight)) {
+            if (isActivated(actionFlags, CameraTurnRight)) {
                 turnSpeed = 60.0f;
             }
 
@@ -226,15 +226,30 @@ public:
             camera.lookAt = camera.position + distance * direction;
         }
 
-        if (isActivated(flags, CameraMoveBackward) || isActivated(flags, CameraMoveForward)) {
+
+        if (isActivated(actionFlags, CameraStepRight) || isActivated(actionFlags, CameraStepLeft)) {
+            const xe::Vector3 side = frameTime * xe::cross(normalize(camera.lookAt - camera.position), camera.up);
+
+            if (isActivated(actionFlags, CameraStepRight)) {
+                camera.position += side;
+                camera.lookAt += side;
+            }
+
+            if (isActivated(actionFlags, CameraStepLeft)) {
+                camera.position -= side;
+                camera.lookAt -= side;
+            }
+        }
+
+        if (isActivated(actionFlags, CameraMoveBackward) || isActivated(actionFlags, CameraMoveForward)) {
             const xe::Vector3 displacement = frameTime * normalize(camera.lookAt - camera.position);
 
-            if (isActivated(flags, CameraMoveForward)) {
+            if (isActivated(actionFlags, CameraMoveForward)) {
                 camera.position += displacement;
                 camera.lookAt += displacement;
             }
 
-            if (isActivated(flags, CameraMoveBackward)) {
+            if (isActivated(actionFlags, CameraMoveBackward)) {
                 camera.position -= displacement;
                 camera.lookAt -= displacement;
             }
@@ -244,8 +259,10 @@ public:
     void draw(int w, int h) {
         gl::viewport(0, 0, w, h);
 
+        gl::enable(gl::EnableCap::eDepthTest);
+
         gl::clearColor(0.15f, 0.15f, 0.2f, 1.0f);
-        gl::clear(gl::ClearBufferMask::eColorBufferBit);
+        gl::clear(gl::ClearBufferMask::eColorBufferBit | gl::ClearBufferMask::eDepthBufferBit);
 
         gl::useProgram(prog);
 

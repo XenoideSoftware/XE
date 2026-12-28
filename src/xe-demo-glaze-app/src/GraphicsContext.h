@@ -18,8 +18,10 @@ enum ActionFlags {
     CameraMoveBackward = 0x0002,
     CameraTurnLeft = 0x0004,
     CameraTurnRight = 0x0008,
-    CameraZoomIn = 0x0010,
-    CameraZoomOut = 0x0020,
+    CameraStepLeft = 0x0010,
+    CameraStepRight = 0x0020,
+    CameraZoomIn = 0x0040,
+    CameraZoomOut = 0x0080,
 };
 
 inline bool isActivated(const ActionFlags& value, const ActionFlags& flag) {
@@ -57,6 +59,8 @@ struct InputToActionMapper {
             { GLFW_KEY_S, CameraMoveBackward },
             { GLFW_KEY_A, CameraTurnLeft},
             { GLFW_KEY_D, CameraTurnRight },
+            { GLFW_KEY_COMMA, CameraStepLeft },
+            { GLFW_KEY_PERIOD, CameraStepRight },
             { GLFW_KEY_I, CameraZoomIn },
             { GLFW_KEY_O, CameraZoomOut },
         };
