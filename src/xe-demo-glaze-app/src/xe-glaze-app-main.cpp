@@ -51,11 +51,13 @@ struct Mesh {
     gl::BufferId coordBuffer;
     gl::BufferId colorBuffer;
 
+    gl::BufferId indexBuffer;
+
     gl::PrimitiveType primitive = gl::PrimitiveType::ePoints;
     size_t count = 0;
 
     ~Mesh() {
-        // FIXME: Don't ignore object deletion there - check glaze::Unique
+        // FIXME: Don't ignore gl resource lifetime management - check glaze::Unique
         /*
         gl::deleteBuffers(coordBuffer);
         coordBuffer = {};
@@ -89,6 +91,7 @@ struct RenderItem {
 struct MeshData {
     std::vector<xe::Vector3> coords;
     std::vector<xe::Vector4> colors;
+    std::vector<int> indices;
 };
 
 MeshData makeMeshDataTriangle() {
@@ -104,6 +107,10 @@ MeshData makeMeshDataTriangle() {
         { 1.0f, 0.0f, 0.0f, 1.0f },
         { 0.0f, 1.0f, 0.0f, 1.0f },
         { 0.0f, 0.0f, 1.0f, 1.0f },
+    };
+
+    triangleData.indices = {
+        0, 1, 2
     };
 
     return triangleData;
@@ -172,7 +179,8 @@ public:
             const Mesh& mesh = meshes[item.meshIndex];
 
             gl::bindVertexArray(mesh.vao);
-            gl::drawArrays(mesh.primitive, 0, mesh.count);
+            // gl::drawArrays(mesh.primitive, 0, mesh.count);
+            gl::drawElements(mesh.primitive, mesh.count, gl::DrawElementsType::eUnsignedInt, nullptr);
             gl::bindVertexArray({});
         }
 
@@ -191,16 +199,17 @@ private:
     }
 
     Mesh createMesh(const MeshData& data) const {
+        gsl_Expects(!data.indices.empty());
         gsl_Expects(!data.coords.empty());
         gsl_Expects(data.coords.size() == data.colors.size());
-
+        
         Mesh mesh;
 
         mesh.primitive = gl::PrimitiveType::eTriangles;
-        mesh.count = data.colors.size();
-
         mesh.coordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.coords });
         mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
+        mesh.indexBuffer = createBuffer(gl::BufferTarget::eElementArrayBuffer, std::span{ data.indices });
+        mesh.count = data.indices.size();
 
         mesh.vao = gl::createVertexArrays();
         gl::bindVertexArray(mesh.vao);
@@ -212,6 +221,8 @@ private:
         gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.colorBuffer);
         gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
         gl::enableVertexAttribArray(gl::AttribLocation(1));
+
+        gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, mesh.indexBuffer);
 
         return mesh;
     }
