@@ -91,7 +91,7 @@ struct RenderItem {
 struct MeshData {
     std::vector<xe::Vector3> coords;
     std::vector<xe::Vector4> colors;
-    std::vector<int> indices;
+    std::vector<std::uint32_t> indices;
 };
 
 MeshData makeMeshDataTriangle() {
@@ -117,11 +117,44 @@ MeshData makeMeshDataTriangle() {
 }
 
 
+MeshData makeMeshDataEllipsoid() {
+    MeshData meshData;
+
+    xe::EllipsoidOptions opts;
+    opts.radii = { 0.5f, 0.5f, 0.5f };
+    opts.slices = 32;
+    opts.stacks = 32;
+
+    xe::GeometryVertexCounts counts = xe::computeEllipsoidCounts(opts);
+
+    meshData.coords.resize(counts.vertexCount);
+    meshData.colors.resize(counts.vertexCount);
+
+    xe::generateEllipsoidVertices(opts, std::span{ meshData.coords });
+
+    for (size_t i = 0; i < meshData.colors.size(); i++) {
+        xe::Vector3 v = meshData.coords[i];
+        v.x = std::abs(v.x);
+        v.y = std::abs(v.y);
+        v.z = std::abs(v.z);
+
+        v = xe::normalize(v);
+
+        meshData.colors[i] = { v.x, v.y, v.z, 1.0f };
+    }
+
+    meshData.indices.resize(counts.indexCount);
+    xe::generateEllipsoidIndices(xe::EllipsoidResolution{.slices = opts.slices, .stacks = opts.stacks }, std::span{ meshData.indices });
+
+    return meshData;
+}
+
 class Renderer {
 public:
     Renderer() {
         meshes = {
-            createMesh(makeMeshDataTriangle())
+            createMesh(makeMeshDataTriangle()),
+            createMesh(makeMeshDataEllipsoid())
         };
 
         // arrange all meshes across a grid 
@@ -140,7 +173,7 @@ public:
 
                 RenderItem item;
                 item.meshIndex = meshIndex++;
-                item.position = { i * 1.0f, 0.0f, j * 1.0f };
+                item.position = { i * 1.5f, 0.0f, j * 1.5f };
                 item.rotationRate = 1.0f;
                 item.rotationY = 0.0f;
 
@@ -223,6 +256,15 @@ private:
         gl::enableVertexAttribArray(gl::AttribLocation(1));
 
         gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, mesh.indexBuffer);
+
+        gl::bindVertexArray({});
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
+        gl::disableVertexAttribArray(gl::AttribLocation(0));
+
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
+        gl::disableVertexAttribArray(gl::AttribLocation(1));
+
+        gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, {});
 
         return mesh;
     }
