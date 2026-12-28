@@ -52,7 +52,7 @@ namespace xe {
                 const std::size_t vertIndex = static_cast<std::size_t>(i) + static_cast<std::size_t>(j) * static_cast<std::size_t>(slices + 1);
 
                 coords[vertIndex] = {
-                    lerp(-halfHeight, halfHeight, tj), lerp(halfWidth, -halfWidth, ti), T(0)
+                    lerp(-halfHeight, halfHeight, tj), T(0), lerp(halfWidth, -halfWidth, ti)
                 };
             }
         }

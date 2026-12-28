@@ -48,8 +48,8 @@ void main() {
 
 
 struct Camera {
-    xe::Vector3 position = { 0.0f, 0.0f, 1.0f };
-    xe::Vector3 lookAt = { 0.0f, 0.0f, 0.0f };
+    xe::Vector3 position = { 0.0f, 0.82f, 1.0f };
+    xe::Vector3 lookAt = { 0.0f, 0.82f, 0.0f };
     xe::Vector3 up = {0.0f, 1.0f, 0.0f};
 
     xe::Matrix4 computeTransform() const {
@@ -160,6 +160,34 @@ MeshData makeMeshDataEllipsoid() {
     return meshData;
 }
 
+
+MeshData makeMeshDataFloorGrid() {
+    xe::PlaneResolution resolution;
+    resolution.slices = 32;
+    resolution.stacks = 32;
+
+    xe::PlaneOptions opts;
+    opts.size = { 32.0f, 32.0f };
+    opts.division = { resolution.slices, resolution.stacks };
+
+    xe::GeometryVertexCounts counts = xe::computePlaneCounts(opts);
+
+    MeshData meshData;
+    meshData.coords.resize(counts.vertexCount);
+    meshData.colors.resize(counts.vertexCount);
+
+    xe::generatePlaneVertices(opts, std::span{ meshData.coords });
+
+    for (size_t i = 0; i < meshData.colors.size(); i++) {
+        meshData.colors[i] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    }
+
+    meshData.indices.resize(counts.indexCount);
+    xe::generatePlaneIndices(resolution, std::span{meshData.indices});
+
+    return meshData;
+}
+
 class Renderer {
 public:
     Renderer() {
@@ -192,6 +220,20 @@ public:
             }
         }
 
+        // the floor mesh
+        {
+            meshes.push_back(createMesh(makeMeshDataFloorGrid()));
+            meshIndex = static_cast<int>(meshes.size()) - 1;
+
+            RenderItem item;
+            item.meshIndex = meshIndex++;
+            item.position = { 0.0f, 0.0f, 0.0f };
+            item.rotationRate = 0.0f;
+            item.rotationY = 0.0f;
+
+            renderItems.push_back(item);
+        }
+        
         // Shader program
         prog = createProgram(VERT_SRC, FRAG_SRC);
     }
