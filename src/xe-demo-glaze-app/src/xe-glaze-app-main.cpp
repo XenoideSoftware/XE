@@ -46,6 +46,16 @@ void main() {
 )glsl";
 
 
+struct Camera {
+    xe::Vector3 position = { 0.0f, 0.0f, 1.0f };
+    xe::Vector3 lookAt = { 0.0f, 0.0f, 0.0f };
+    xe::Vector3 up = {0.0f, 1.0f, 0.0f};
+
+    xe::Matrix4 computeTransform() const {
+        return xe::mat4LookAt(position, lookAt, up);
+    }
+};
+
 struct Mesh {
     gl::VertexArray vao;
     gl::BufferId coordBuffer;
@@ -149,6 +159,21 @@ MeshData makeMeshDataEllipsoid() {
     return meshData;
 }
 
+enum class Action {
+    CameraMoveForward,
+    CameraMoveBackward,
+    CameraZoomIn,
+    CameraZoomOut
+};
+
+struct CameraMovementAction {
+    xe::Vector3 direction;
+};
+
+struct CameraZoomAction {
+    float delta = 0.0f;
+};
+
 class Renderer {
 public:
     Renderer() {
@@ -203,7 +228,7 @@ public:
 
         xe::Matrix4 projectionView = xe::matIdentity();
         projectionView *= xe::mat4Perspective(xe::radians(60.0f), aspect, 0.01f, 100.0f);
-        projectionView *= xe::mat4LookAt({ 0.0f, 1.5f, 2.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+        projectionView *= camera.computeTransform();
 
         for (const RenderItem& item : renderItems) {
             const auto mvp = projectionView * item.computeTransform();
@@ -304,6 +329,8 @@ private:
     }
 
     glaze::Unique<gl::Program> prog;
+
+    Camera camera;
 
     std::vector<Mesh> meshes;
     std::vector<RenderItem> renderItems;
