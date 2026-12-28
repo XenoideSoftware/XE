@@ -55,7 +55,7 @@ struct Mesh {
     size_t count = 0;
 
     ~Mesh() {
-        // TODO: Ignore object deletion
+        // FIXME: Don't ignore object deletion there - check glaze::Unique
         /*
         gl::deleteBuffers(coordBuffer);
         coordBuffer = {};
@@ -71,7 +71,19 @@ struct Mesh {
 
 struct RenderItem {
     int meshIndex = 0;
-    xe::Matrix4 model = xe::matIdentity();
+    
+    xe::Vector3 position;
+    float rotationY = 0.0f;
+    float rotationRate = 1.0f;
+    
+    xe::Matrix4 computeTransform() const {
+        xe::Matrix4 model = xe::matIdentity();
+
+        model *= xe::matTranslation(position);
+        model *= xe::matRotationY(xe::radians(rotationY));
+
+        return model;
+    }
 };
 
 struct MeshData {
@@ -119,10 +131,13 @@ public:
                     continue;
                 }
 
-                const xe::Vector3 position{ i * 1.0f, 0.0f, j * 1.0f };
-                const xe::Matrix4 model = xe::matTranslation(position);
+                RenderItem item;
+                item.meshIndex = meshIndex++;
+                item.position = { i * 1.0f, 0.0f, j * 1.0f };
+                item.rotationRate = 1.0f;
+                item.rotationY = 0.0f;
 
-                renderItems.emplace_back(meshIndex++, model);
+                renderItems.push_back(item);
             }
         }
 
@@ -131,7 +146,9 @@ public:
     }
 
     void update(float frameTime) {
-        angle += frameTime;
+        for (RenderItem& item : renderItems) {
+            item.rotationY += 60.0f * frameTime * item.rotationRate;
+        }
     }
 
     void draw(int w, int h) {
@@ -142,8 +159,6 @@ public:
 
         gl::useProgram(prog);
 
-        gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
-
         const auto aspect = static_cast<float>(w) / static_cast<float>(h);
 
         xe::Matrix4 projectionView = xe::matIdentity();
@@ -151,8 +166,7 @@ public:
         projectionView *= xe::mat4LookAt({ 0.0f, 1.5f, 2.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
 
         for (const RenderItem& item : renderItems) {
-            const auto mvp = projectionView * xe::matRotationY(xe::radians(angle));
-            // const auto mvp = projectionView * item.model;
+            const auto mvp = projectionView * item.computeTransform();
             gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, mvp.data());
 
             const Mesh& mesh = meshes[item.meshIndex];
@@ -240,8 +254,6 @@ private:
 
     std::vector<Mesh> meshes;
     std::vector<RenderItem> renderItems;
-    
-    float angle = 0.0f;
 };
 
 
