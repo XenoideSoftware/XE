@@ -47,39 +47,84 @@ void main() {
 
 
 struct Mesh {
-    glaze::Unique<gl::VertexArray> vao;
-    glaze::Unique<gl::BufferId> coordBuffer;
-    glaze::Unique<gl::BufferId> colorBuffer;
+    gl::VertexArray vao;
+    gl::BufferId coordBuffer;
+    gl::BufferId colorBuffer;
 
     gl::PrimitiveType primitive = gl::PrimitiveType::ePoints;
     size_t count = 0;
+
+    ~Mesh() {
+        // TODO: Ignore object deletion
+        /*
+        gl::deleteBuffers(coordBuffer);
+        coordBuffer = {};
+
+        gl::deleteBuffers(colorBuffer);
+        colorBuffer = {};
+
+        gl::deleteVertexArrays(vao);
+        vao = {};
+        */
+    }
 };
 
+struct RenderItem {
+    int meshIndex = 0;
+    xe::Matrix4 model = xe::matIdentity();
+};
 
 struct MeshData {
     std::vector<xe::Vector3> coords;
     std::vector<xe::Vector4> colors;
 };
 
+MeshData makeMeshDataTriangle() {
+    MeshData triangleData;
+
+    triangleData.coords = {
+        { 0.0f, 0.5f, 0.0f },
+        { -0.433f, -0.25f, 0.0f },
+        { 0.433f, -0.25f, 0.0f }
+    };
+
+    triangleData.colors = {
+        { 1.0f, 0.0f, 0.0f, 1.0f },
+        { 0.0f, 1.0f, 0.0f, 1.0f },
+        { 0.0f, 0.0f, 1.0f, 1.0f },
+    };
+
+    return triangleData;
+}
+
 
 class Renderer {
 public:
     Renderer() {
-        MeshData triangleData;
-
-        triangleData.coords = {
-            { 0.0f, 0.5f, 0.0f },
-            { -0.433f, -0.25f, 0.0f },
-            { 0.433f, -0.25f, 0.0f }
+        meshes = {
+            createMesh(makeMeshDataTriangle())
         };
 
-        triangleData.colors = {
-            { 1.0f, 0.0f, 0.0f, 1.0f },
-            { 0.0f, 1.0f, 0.0f, 1.0f },
-            { 0.0f, 0.0f, 1.0f, 1.0f },
-        };
+        // arrange all meshes across a grid 
+        // assume that all meshes have a 1x1x1 size, and centered at 0, 0, 0 in their local coordinates
+        const int size = std::sqrt(meshes.size()) + 1;
+        const int width = size;
+        const int height = size;
 
-        triangleMesh = createMesh(triangleData);
+        int meshIndex = 0;
+
+        for (int i = 0; i < width; i++) {
+            for (int j = 0; j < height; j++) {
+                if (meshIndex >= meshes.size()) {
+                    continue;
+                }
+
+                const xe::Vector3 position{ i * 1.0f, 0.0f, j * 1.0f };
+                const xe::Matrix4 model = xe::matTranslation(position);
+
+                renderItems.emplace_back(meshIndex++, model);
+            }
+        }
 
         // Shader program
         prog = createProgram(VERT_SRC, FRAG_SRC);
@@ -99,42 +144,32 @@ public:
 
         gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
 
-        {
-            const auto aspect = static_cast<float>(w) / static_cast<float>(h);
+        const auto aspect = static_cast<float>(w) / static_cast<float>(h);
 
-            xe::Matrix4 mvp = xe::matIdentity();
-            mvp *= xe::mat4Perspective(xe::radians(60.0f), aspect, 0.01f, 100.0f);
-            mvp *= xe::mat4LookAt({ 0.0f, 1.5f, 2.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
-            mvp *= xe::matRotationY(xe::radians(angle * 60.0f));
+        xe::Matrix4 projectionView = xe::matIdentity();
+        projectionView *= xe::mat4Perspective(xe::radians(60.0f), aspect, 0.01f, 100.0f);
+        projectionView *= xe::mat4LookAt({ 0.0f, 1.5f, 2.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+
+        for (const RenderItem& item : renderItems) {
+            const auto mvp = projectionView * xe::matRotationY(xe::radians(angle));
+            // const auto mvp = projectionView * item.model;
             gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, mvp.data());
 
-            // NOTE: Kept for matrix op debugging
-            /*
-            xe::Matrix4 mvp = xe::matIdentity();
-            auto matA = xe::matTranslation({0.5f, 0.0f, 0.0f});
-            auto matB = xe::matRotationZ(xe::radians(angle * 60.0f));
+            const Mesh& mesh = meshes[item.meshIndex];
 
-            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "matA"), 1, GL_FALSE, matA.data());
-            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "matB"), 1, GL_FALSE, matB.data());
-            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, (matA * matB).data());
-
-            mvp *= matA;
-            mvp *= matB;
-            gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE,  mvp.data());
-            */
+            gl::bindVertexArray(mesh.vao);
+            gl::drawArrays(mesh.primitive, 0, mesh.count);
+            gl::bindVertexArray({});
         }
-
-        gl::bindVertexArray(triangleMesh.vao);
-        gl::drawArrays(triangleMesh.primitive, 0, triangleMesh.count);
-        gl::bindVertexArray({});
 
         gl::useProgram({});
     }
 
 private:
     template<typename T>
-    glaze::Unique<gl::BufferId> createBuffer(gl::BufferTarget target, std::span<T> values, gl::BufferUsage usage = gl::BufferUsage::eDynamicDraw) const {
-        auto buffer = glaze::makeUnique<gl::BufferId>();
+    gl::BufferId createBuffer(gl::BufferTarget target, std::span<T> values, gl::BufferUsage usage = gl::BufferUsage::eDynamicDraw) const {
+        gl::BufferId buffer = gl::createBuffers();
+
         gl::bindBuffer(target, buffer);
         gl::bufferData(target, sizeof(T) * values.size(), values.data(), usage);
 
@@ -153,7 +188,7 @@ private:
         mesh.coordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.coords });
         mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
 
-        mesh.vao = glaze::makeUnique<gl::VertexArray>();
+        mesh.vao = gl::createVertexArrays();
         gl::bindVertexArray(mesh.vao);
 
         gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.coordBuffer);
@@ -203,7 +238,8 @@ private:
 
     glaze::Unique<gl::Program> prog;
 
-    Mesh triangleMesh;
+    std::vector<Mesh> meshes;
+    std::vector<RenderItem> renderItems;
     
     float angle = 0.0f;
 };
