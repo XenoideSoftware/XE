@@ -93,11 +93,12 @@ public:
         gl::uniform1f(gl::getUniformLocation(prog, "angle"), angle);
 
         {
+            const auto aspect = static_cast<float>(w) / static_cast<float>(h);
+
             xe::Matrix4 mvp = xe::matIdentity();
-            mvp *= xe::mat4Perspective(xe::radians(60.0f), 1.333f, 0.01f, 100.0f);
-            mvp *= xe::mat4LookAtRH({ 0.0f, 2.5f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
-            // mvp *= xe::matTranslation({0.0f, 0.0f, -0.5f});
-            // mvp *= xe::matRotationY(xe::radians(angle * 60.0f));
+            mvp *= xe::mat4Perspective(xe::radians(60.0f), aspect, 0.01f, 100.0f);
+            mvp *= xe::mat4LookAt({ 0.0f, 1.5f, 2.5f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+            mvp *= xe::matRotationY(xe::radians(angle * 60.0f));
             gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, mvp.data());
 
             // NOTE: Kept for matrix op debugging

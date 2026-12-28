@@ -179,7 +179,7 @@ namespace {
     [[maybe_unused]] xe::mat4 viewMatrixOf(const FpsCamera &cam) {
         xe::Vector3 const f = forwardOf(cam);
         xe::Vector3 const target = cam.position + f;
-        return xe::mat4LookAtRH<float>(cam.position, target, xe::vec(0.0f, 1.0f, 0.0f));
+        return xe::mat4LookAt<float>(cam.position, target, xe::vec(0.0f, 1.0f, 0.0f));
     }
 
     [[maybe_unused]] void updateFpsCamera(FpsCamera &cam, GLFWwindow *window, float dt, double &prevMouseX, double &prevMouseY, bool &mouseInitialized) {

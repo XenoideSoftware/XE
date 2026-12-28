@@ -475,7 +475,7 @@ namespace xe {
         return matRotation<T, 4>(rads, axis);
     }
 
-    template <typename T = float> auto mat4LookAtRH(const TVector<T, 3> &eye, const TVector<T, 3> &at, const TVector<T, 3> &up) {
+    template <typename T = float> auto mat4LookAt(const TVector<T, 3> &eye, const TVector<T, 3> &at, const TVector<T, 3> &up) {
         const auto zaxis = normalize(at - eye);
         const auto xaxis = normalize(cross(zaxis, up));
         const auto yaxis = cross(xaxis, zaxis);
@@ -486,7 +486,7 @@ namespace xe {
         result[2] = {-zaxis.x, -zaxis.y, -zaxis.z, dot(zaxis, eye)};
         result[3] = {T(0), T(0), T(0), T(1)};
 
-        return result;
+        return xe::transpose(result);
     }
 
     template <typename T = float> auto mat4Perspective(const T fov_radians, const T aspect, const T znear, const T zfar) {
