@@ -64,18 +64,28 @@ struct Camera {
     }
 };
 
+
+struct VertexAttribute {
+    gl::AttribLocation location = gl::AttribLocation{ 0 };
+    int dim = 3;
+    bool normalized = false;
+    gl::VertexAttribPointerType type = gl::VertexAttribPointerType::eFloat;
+
+    //! the attribute data
+    void* data = nullptr;
+
+    //! attribute data size, in bytes
+    size_t size = 0;
+
+    //! the number of elements, never <= 0: If > 1, then a buffer is instanciated. else =1, then a uniform* call is generated
+    int count = 0;
+};
+
 struct Mesh {
     gl::VertexArray vao;
     gl::BufferId coordBuffer;
     gl::BufferId colorBuffer;
     gl::BufferId texCoordBuffer;
-
-    //! color to use when there is no color buffer
-    xe::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-
-    //! texcord to use when there is no texcoord buffer
-    xe::Vector2 texCoord = {0.5f, 0.5f};
-
     gl::BufferId indexBuffer;
 
     gl::PrimitiveType primitive = gl::PrimitiveType::ePoints;
@@ -446,9 +456,10 @@ private:
         mesh.coordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.coords });
 
         // color buffer / attrib setup
+        xe::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
         if (!data.colors.empty()) {
             if (data.colors.size() == 1) {
-                mesh.color = data.colors[0];
+                color = data.colors[0];
             }
             else {
                 mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
@@ -456,9 +467,10 @@ private:
         }
         
         // texcoord buffer / attrib setup
+        xe::Vector2 texCoord = { 0.5f, 0.5f };
         if (!data.texCoords.empty()) {
             if (data.texCoords.size() == 1) {
-                mesh.texCoord = data.texCoords[0];
+                texCoord = data.texCoords[0];
             }
             else {
                 mesh.texCoordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.texCoords });
@@ -488,7 +500,7 @@ private:
             gl::enableVertexAttribArray(gl::AttribLocation(1));
         }
         else {
-            gl::vertexAttrib4fv(gl::AttribLocation(1), mesh.color.data());
+            gl::vertexAttrib4fv(gl::AttribLocation(1), color.data());
             gl::disableVertexAttribArray(gl::AttribLocation(1));
         }
         
@@ -499,7 +511,7 @@ private:
             gl::enableVertexAttribArray(gl::AttribLocation(2));
         }
         else {
-            gl::vertexAttrib2fv(gl::AttribLocation(2), mesh.texCoord.data());
+            gl::vertexAttrib2fv(gl::AttribLocation(2), texCoord.data());
             gl::disableVertexAttribArray(gl::AttribLocation(2));
         }
 
