@@ -191,15 +191,20 @@ MeshData makeMeshDataFloorGrid() {
     xe::GeometryVertexCounts counts = xe::computePlaneCounts(opts);
 
     MeshData meshData;
-    meshData.coords.resize(counts.vertexCount);
-    meshData.colors.resize(counts.vertexCount);
 
+    // generate coords
+    meshData.coords.resize(counts.vertexCount);
     xe::generatePlaneVertices(opts, std::span{ meshData.coords });
 
-    for (size_t i = 0; i < meshData.colors.size(); i++) {
-        meshData.colors[i] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    }
+    // a single color for the whole floor
+    meshData.colors.resize(1);
+    meshData.colors[0] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
+    // generate texture coordinates
+    meshData.texCoords.resize(counts.vertexCount);
+    xe::generatePlaneTexCoords(opts, std::span{ meshData.texCoords });
+
+    // generate mesh indices
     meshData.indices.resize(counts.indexCount);
     xe::generatePlaneIndices(resolution, std::span{meshData.indices});
 
@@ -277,9 +282,17 @@ public:
             }
         }
 
-        // the floor mesh
+        // the floor
         {
-            meshes.push_back(createMesh(makeMeshDataFloorGrid()));
+            // floor texture
+            gl::Texture floorTexture = createTexture(makeImageDataCheckerboard());
+
+            // floor mesh
+            Mesh floorMesh = createMesh(makeMeshDataFloorGrid());
+
+            floorMesh.texture = floorTexture;
+
+            meshes.push_back(floorMesh);
             meshIndex = static_cast<int>(meshes.size()) - 1;
 
             RenderItem item;
@@ -292,7 +305,11 @@ public:
         }
         
         // dummy texture
-        dummyTexture = createDummyTexture();
+        ImageData dummyImageData;
+        dummyImageData.width = 1;
+        dummyImageData.height = 1;
+        dummyImageData.pixels = { 255, 255, 255, 255 };
+        dummyTexture = createTexture(dummyImageData);
 
         // Shader program
         prog = createProgram(VERT_SRC, FRAG_SRC);
@@ -361,6 +378,7 @@ public:
     void draw(int w, int h) {
         gl::viewport(0, 0, w, h);
 
+        gl::enable(gl::EnableCap::eTexture2d);
         gl::enable(gl::EnableCap::eDepthTest);
 
         gl::clearColor(0.15f, 0.15f, 0.2f, 1.0f);
@@ -409,6 +427,8 @@ private:
 
         gl::bindBuffer(target, buffer);
         gl::bufferData(target, sizeof(T) * values.size(), values.data(), usage);
+
+        gl::bindBuffer(target, {});
 
         return buffer;
     }
@@ -473,7 +493,7 @@ private:
         }
         
         // texture coords
-        if (mesh.colorBuffer) {
+        if (mesh.texCoordBuffer) {
             gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.texCoordBuffer);
             gl::vertexAttribPointer(gl::AttribLocation(2), 2, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
             gl::enableVertexAttribArray(gl::AttribLocation(2));
@@ -493,6 +513,9 @@ private:
 
         gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
         gl::disableVertexAttribArray(gl::AttribLocation(1));
+
+        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
+        gl::disableVertexAttribArray(gl::AttribLocation(2));
 
         gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, {});
 
@@ -534,17 +557,22 @@ private:
     }
 
     //! creates a white 1x1, single color opaque texture
-    gl::Texture createDummyTexture() const {
+    gl::Texture createTexture(const ImageData &imageData) const {
         gl::Texture texture = gl::genTextures();
-
-        const std::uint8_t pixel[4] = { 255, 255, 255, 255};
 
         const auto target = gl::TextureTarget::eTexture2d;
 
         gl::bindTexture(target, texture);
-        gl::texImage2D(target, 0, gl::InternalFormat::eCompressedRgba, 1, 1, 0, gl::PixelFormat::eRgba, gl::PixelType::eUnsignedByte, pixel);
+        gl::texImage2D(target, 0, gl::InternalFormat::eRgba8, imageData.width, imageData.height, 0, gl::PixelFormat::eRgba, gl::PixelType::eUnsignedByte, imageData.pixels.data());
+
+        gl::generateMipmap(target);
+
+        // gl::texParameteri(target, gl::TextureParameterName::eTextureMinFilter, GL_LINEAR);
+        // gl::texParameteri(target, gl::TextureParameterName::eTextureMagFilter, GL_LINEAR);
+
         gl::texParameteri(target, gl::TextureParameterName::eTextureMinFilter, GL_LINEAR_MIPMAP_LINEAR);
         gl::texParameteri(target, gl::TextureParameterName::eTextureMagFilter, GL_LINEAR_MIPMAP_LINEAR);
+        
         gl::texParameteri(target, gl::TextureParameterName::eTextureWrapS, GL_REPEAT);
         gl::texParameteri(target, gl::TextureParameterName::eTextureWrapT, GL_REPEAT);
         gl::bindTexture(target, {});
