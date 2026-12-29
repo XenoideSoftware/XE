@@ -41,8 +41,6 @@ namespace xe {
         const T halfWidth = static_cast<T>(opts.size.x) * T(0.5);
         const T halfHeight = static_cast<T>(opts.size.y) * T(0.5);
 
-        const GeometryVertexCounts counts = computePlaneCounts(opts);
-
         for (int i = 0; i < slices + 1; ++i) {
             const T ti = ratio<T>(i, slices);
 
@@ -53,6 +51,27 @@ namespace xe {
 
                 coords[vertIndex] = {
                     lerp(-halfHeight, halfHeight, tj), T(0), lerp(halfWidth, -halfWidth, ti)
+                };
+            }
+        }
+    }
+
+    template <typename T> void generatePlaneTexCoords(const PlaneOptions& opts, std::span<TVector2<T>> texCoords) {
+        assert(opts.division.x >= 1 && opts.division.y >= 1);
+
+        const int slices = opts.division.x;
+        const int stacks = opts.division.y;
+
+        for (int i = 0; i < slices + 1; ++i) {
+            const T ti = ratio<T>(i, slices);
+
+            for (int j = 0; j < stacks + 1; ++j) {
+                const T tj = ratio<T>(j, stacks);
+
+                const std::size_t vertIndex = static_cast<std::size_t>(i) + static_cast<std::size_t>(j) * static_cast<std::size_t>(slices + 1);
+
+                texCoords[vertIndex] = {
+                    tj, ti
                 };
             }
         }
@@ -83,7 +102,6 @@ namespace xe {
             }
         }
     }
-
 } // namespace xe
 
 #endif

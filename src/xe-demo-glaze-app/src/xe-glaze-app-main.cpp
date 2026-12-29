@@ -21,6 +21,7 @@
 static const char *VERT_SRC = R"glsl(#version 330 core
 layout(location = 0) in vec3 position; 
 layout(location = 1) in vec4 color;
+layout(location = 2) in vec2 texCoord;
 
 uniform mat4 mvp;
 
@@ -28,8 +29,10 @@ uniform mat4 matA;
 uniform mat4 matB;
 
 out vec4 vertColor;
+out vec2 vertTexCoord;
 
 void main() {
+    vertTexCoord = texCoord;
     gl_Position = mvp * vec4(position, 1.0);
     // gl_Position = (matA * matB) * vec4(position, 1.0);
     vertColor = color;
@@ -37,12 +40,16 @@ void main() {
 )glsl";
 
 static const char *FRAG_SRC = R"glsl(#version 330 core
+
 in vec4 vertColor;
+in vec2 vertTexCoord;
+
+uniform sampler2D textureMap;
 
 out vec4 fragColor;
 
 void main() {
-    fragColor = vertColor;
+    fragColor = vertColor * texture(textureMap, vertTexCoord);
 }
 )glsl";
 
@@ -61,11 +68,21 @@ struct Mesh {
     gl::VertexArray vao;
     gl::BufferId coordBuffer;
     gl::BufferId colorBuffer;
+    gl::BufferId texCoordBuffer;
+
+    //! color to use when there is no color buffer
+    xe::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    //! texcord to use when there is no texcoord buffer
+    xe::Vector2 texCoord = {0.5f, 0.5f};
 
     gl::BufferId indexBuffer;
 
     gl::PrimitiveType primitive = gl::PrimitiveType::ePoints;
     size_t count = 0;
+
+    //! 2D texture map 
+    gl::Texture texture;
 
     ~Mesh() {
         // FIXME: Don't ignore gl resource lifetime management - check glaze::Unique
@@ -102,6 +119,7 @@ struct RenderItem {
 struct MeshData {
     std::vector<xe::Vector3> coords;
     std::vector<xe::Vector4> colors;
+    std::vector<xe::Vector2> texCoords;
     std::vector<std::uint32_t> indices;
 };
 
@@ -163,11 +181,11 @@ MeshData makeMeshDataEllipsoid() {
 
 MeshData makeMeshDataFloorGrid() {
     xe::PlaneResolution resolution;
-    resolution.slices = 32;
-    resolution.stacks = 32;
+    resolution.slices = 1;
+    resolution.stacks = 1;
 
     xe::PlaneOptions opts;
-    opts.size = { 32.0f, 32.0f };
+    opts.size = { 1.0f, 1.0f };
     opts.division = { resolution.slices, resolution.stacks };
 
     xe::GeometryVertexCounts counts = xe::computePlaneCounts(opts);
@@ -273,6 +291,9 @@ public:
             renderItems.push_back(item);
         }
         
+        // dummy texture
+        dummyTexture = createDummyTexture();
+
         // Shader program
         prog = createProgram(VERT_SRC, FRAG_SRC);
     }
@@ -359,9 +380,22 @@ public:
 
             const Mesh& mesh = meshes[item.meshIndex];
 
+            // apply the texture
+            gl::Texture texture = mesh.texture ? mesh.texture : dummyTexture;
+            gl::activeTexture(gl::TextureUnit::eTexture0);
+            gl::bindTexture(gl::TextureTarget::eTexture2d, texture);
+            gl::uniform1i(gl::getUniformLocation(prog, "textureMap"), 0);
+
+            // render the mesh
             gl::bindVertexArray(mesh.vao);
-            // gl::drawArrays(mesh.primitive, 0, mesh.count);
-            gl::drawElements(mesh.primitive, mesh.count, gl::DrawElementsType::eUnsignedInt, nullptr);
+
+            if (mesh.indexBuffer) {
+                gl::drawElements(mesh.primitive, mesh.count, gl::DrawElementsType::eUnsignedInt, nullptr);
+            }
+            else {
+                gl::drawArrays(mesh.primitive, 0, mesh.count);
+            }
+
             gl::bindVertexArray({});
         }
 
@@ -380,31 +414,79 @@ private:
     }
 
     Mesh createMesh(const MeshData& data) const {
-        gsl_Expects(!data.indices.empty());
+        // TODO: Move these expects MeshData
         gsl_Expects(!data.coords.empty());
-        gsl_Expects(data.coords.size() == data.colors.size());
+        gsl_Expects(data.colors.empty() || data.colors.size() == 1 || data.colors.size() == data.coords.size());
+        gsl_Expects(data.texCoords.empty() || data.texCoords.size() == 1 || data.texCoords.size() == data.coords.size());
         
         Mesh mesh;
 
         mesh.primitive = gl::PrimitiveType::eTriangles;
+
         mesh.coordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.coords });
-        mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
-        mesh.indexBuffer = createBuffer(gl::BufferTarget::eElementArrayBuffer, std::span{ data.indices });
-        mesh.count = data.indices.size();
+
+        // color buffer / attrib setup
+        if (!data.colors.empty()) {
+            if (data.colors.size() == 1) {
+                mesh.color = data.colors[0];
+            }
+            else {
+                mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
+            }
+        }
+        
+        // texcoord buffer / attrib setup
+        if (!data.texCoords.empty()) {
+            if (data.texCoords.size() == 1) {
+                mesh.texCoord = data.texCoords[0];
+            }
+            else {
+                mesh.texCoordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.texCoords });
+            }
+        }
+
+        if (!data.indices.empty()) {
+            mesh.indexBuffer = createBuffer(gl::BufferTarget::eElementArrayBuffer, std::span{ data.indices });
+            mesh.count = data.indices.size();
+        }
+        else {
+            mesh.count = data.coords.size();
+        }
 
         mesh.vao = gl::createVertexArrays();
         gl::bindVertexArray(mesh.vao);
 
+        // coord buffer
         gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.coordBuffer);
         gl::vertexAttribPointer(gl::AttribLocation(0), 3, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
         gl::enableVertexAttribArray(gl::AttribLocation(0));
 
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.colorBuffer);
-        gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
-        gl::enableVertexAttribArray(gl::AttribLocation(1));
+        // color
+        if (mesh.colorBuffer) {
+            gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.colorBuffer);
+            gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
+            gl::enableVertexAttribArray(gl::AttribLocation(1));
+        }
+        else {
+            gl::vertexAttrib4fv(gl::AttribLocation(1), mesh.color.data());
+            gl::disableVertexAttribArray(gl::AttribLocation(1));
+        }
+        
+        // texture coords
+        if (mesh.colorBuffer) {
+            gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.texCoordBuffer);
+            gl::vertexAttribPointer(gl::AttribLocation(2), 2, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
+            gl::enableVertexAttribArray(gl::AttribLocation(2));
+        }
+        else {
+            gl::vertexAttrib2fv(gl::AttribLocation(2), mesh.texCoord.data());
+            gl::disableVertexAttribArray(gl::AttribLocation(2));
+        }
 
+        // index buffer
         gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, mesh.indexBuffer);
 
+        // cleanup the state
         gl::bindVertexArray({});
         gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
         gl::disableVertexAttribArray(gl::AttribLocation(0));
@@ -450,6 +532,27 @@ private:
 
         return prog;
     }
+
+    //! creates a white 1x1, single color opaque texture
+    gl::Texture createDummyTexture() const {
+        gl::Texture texture = gl::genTextures();
+
+        const std::uint8_t pixel[4] = { 255, 255, 255, 255};
+
+        const auto target = gl::TextureTarget::eTexture2d;
+
+        gl::bindTexture(target, texture);
+        gl::texImage2D(target, 0, gl::InternalFormat::eCompressedRgba, 1, 1, 0, gl::PixelFormat::eRgba, gl::PixelType::eUnsignedByte, pixel);
+        gl::texParameteri(target, gl::TextureParameterName::eTextureMinFilter, GL_LINEAR_MIPMAP_LINEAR);
+        gl::texParameteri(target, gl::TextureParameterName::eTextureMagFilter, GL_LINEAR_MIPMAP_LINEAR);
+        gl::texParameteri(target, gl::TextureParameterName::eTextureWrapS, GL_REPEAT);
+        gl::texParameteri(target, gl::TextureParameterName::eTextureWrapT, GL_REPEAT);
+        gl::bindTexture(target, {});
+
+        return texture;
+    }
+
+    gl::Texture dummyTexture;
 
     glaze::Unique<gl::Program> prog;
 
