@@ -64,15 +64,37 @@ struct Camera {
     }
 };
 
+struct VertexBufferData {
+    //! raw data
+    const void* data = nullptr;
 
-struct VertexAttribute {
+    //! the total data size, in bytes.
+    size_t size = 0;
+
+    //! the number of elements, 
+    //! never <= 0:
+    //! - if > 1, then a buffer is instanciated. 
+    //! - else = 1, then a uniform* call is generated
+    int count = 0;
+
+    explicit VertexBufferData(const void* data, size_t size, int count) : data(data), size(size), count(count) {
+        gsl_Expects(data);
+        gsl_Expects(size > 0);
+        gsl_Expects(count > 0);
+        gsl_Expects(size % count == 0);
+
+
+    }
+};
+
+struct VertexAttrib {
     gl::AttribLocation location = gl::AttribLocation{ 0 };
     int dim = 3;
     bool normalized = false;
     gl::VertexAttribPointerType type = gl::VertexAttribPointerType::eFloat;
 
     //! the attribute data
-    void* data = nullptr;
+    const void* data = nullptr;
 
     //! attribute data size, in bytes
     size_t size = 0;
@@ -81,12 +103,15 @@ struct VertexAttribute {
     int count = 0;
 };
 
+enum class IndexType {
+    UInt16,
+    UInt32,
+};
+
 struct Mesh {
     gl::VertexArray vao;
-    gl::BufferId coordBuffer;
-    gl::BufferId colorBuffer;
-    gl::BufferId texCoordBuffer;
-    gl::BufferId indexBuffer;
+
+    std::optional<IndexType> indexType;
 
     gl::PrimitiveType primitive = gl::PrimitiveType::ePoints;
     size_t count = 0;
@@ -148,6 +173,10 @@ MeshData makeMeshDataTriangle() {
         { 0.0f, 0.0f, 1.0f, 1.0f },
     };
 
+    triangleData.texCoords = {
+    { 0.5f, 0.5f},
+    };
+
     triangleData.indices = {
         0, 1, 2
     };
@@ -181,6 +210,11 @@ MeshData makeMeshDataEllipsoid() {
 
         meshData.colors[i] = { v.x, v.y, v.z, 1.0f };
     }
+
+
+    meshData.texCoords = {
+        {0.5f, 0.5f}
+    };
 
     meshData.indices.resize(counts.indexCount);
     xe::generateEllipsoidIndices(xe::EllipsoidResolution{.slices = opts.slices, .stacks = opts.stacks }, std::span{ meshData.indices });
@@ -258,6 +292,158 @@ ImageData makeImageDataCheckerboard() {
     }
 
     return imageData;
+}
+
+gl::BufferId createBuffer(gl::BufferTarget target, const void* data, const size_t size, gl::BufferUsage usage = gl::BufferUsage::eDynamicDraw) {
+    gl::BufferId buffer = gl::createBuffers();
+
+    gl::bindBuffer(target, buffer);
+    gl::bufferData(target, size, data, usage);
+    gl::bindBuffer(target, {});
+
+    return buffer;
+}
+
+template<typename T>
+gl::BufferId createBuffer(gl::BufferTarget target, std::span<T> values, gl::BufferUsage usage = gl::BufferUsage::eDynamicDraw) {
+    return createBuffer(target, values.data(), sizeof(T) * values.size(), usage);
+}
+
+struct CreateMeshParams {
+    int vertexCount = 0;
+
+    std::vector<VertexAttrib> attribs;
+    std::optional<VertexBufferData> indexData;
+
+    CreateMeshParams() {}
+
+    CreateMeshParams(const MeshData& meshData) {
+        gsl_Expects(!meshData.coords.empty());
+        gsl_Expects(!meshData.colors.empty());
+        gsl_Expects(!meshData.texCoords.empty());
+        
+        VertexAttrib coordAttrib;
+        coordAttrib.location = gl::AttribLocation{ 0 };
+        coordAttrib.dim = 3;
+        coordAttrib.data = meshData.coords.data();
+        coordAttrib.type = gl::VertexAttribPointerType::eFloat;
+        coordAttrib.count = meshData.coords.size();
+        coordAttrib.size = coordAttrib.count * sizeof(xe::Vector3);
+        attribs.push_back(coordAttrib);
+
+        VertexAttrib colorAttrib;
+        colorAttrib.location = gl::AttribLocation{ 1 };
+        colorAttrib.dim = 4;
+        colorAttrib.data = meshData.colors.data();
+        colorAttrib.type = gl::VertexAttribPointerType::eFloat;
+        colorAttrib.count = meshData.colors.size();
+        colorAttrib.size = colorAttrib.count * sizeof(xe::Vector4);
+        attribs.push_back(colorAttrib);
+
+        VertexAttrib texCoordAttrib;
+        texCoordAttrib.location = gl::AttribLocation{ 2 };
+        texCoordAttrib.dim = 2;
+        texCoordAttrib.data = meshData.texCoords.data();
+        texCoordAttrib.type = gl::VertexAttribPointerType::eFloat;
+        texCoordAttrib.count = meshData.texCoords.size();
+        texCoordAttrib.size = texCoordAttrib.count * sizeof(xe::Vector2);
+        attribs.push_back(texCoordAttrib);
+
+        if (!meshData.indices.empty()) {
+            const auto& indices = meshData.indices;
+
+            const size_t size = sizeof(uint32_t) * indices.size();
+            const int count = indices.size();
+
+            indexData = VertexBufferData{ indices.data(), size, count };
+
+            vertexCount = count;
+        }
+        else {
+            vertexCount = meshData.coords.size();
+        }
+    }
+};
+
+Mesh createMesh(const CreateMeshParams &params) {
+    Mesh mesh;
+
+    mesh.count = params.vertexCount;
+    mesh.primitive = gl::PrimitiveType::eTriangles;
+
+    mesh.vao = gl::createVertexArrays();
+    gl::bindVertexArray(mesh.vao);
+
+    // create the buffers
+    for (const VertexAttrib& attrib : params.attribs) {
+        if (attrib.count > 1) {
+            const auto target = gl::BufferTarget::eArrayBuffer;
+            gl::BufferId buffer = createBuffer(target, attrib.data, attrib.size);
+
+            gl::bindBuffer(target, buffer);
+            gl::vertexAttribPointer(attrib.location, attrib.dim, attrib.type, attrib.normalized ? GL_TRUE : GL_FALSE, 0, nullptr);
+            gl::enableVertexAttribArray(attrib.location);
+        }
+        else {
+            switch (attrib.type) {
+            case gl::VertexAttribPointerType::eFloat: {
+                const auto data = static_cast<const GLfloat*>(attrib.data);
+
+                switch (attrib.dim) {
+                case 1: gl::vertexAttrib1fv(attrib.location, data); break;
+                case 2: gl::vertexAttrib2fv(attrib.location, data); break;
+                case 3: gl::vertexAttrib3fv(attrib.location, data); break;
+                case 4: gl::vertexAttrib4fv(attrib.location, data); break;
+                default: gsl_FailFast();
+                }
+
+                break;
+            }
+            
+            default: gsl_FailFast();
+            }
+
+            gl::disableVertexAttribArray(attrib.location);
+        }
+    }
+
+    // create the index buffer
+    if (params.indexData) {
+        mesh.count = params.indexData->count;
+
+        const size_t typeSize = params.indexData->size / params.indexData->count;
+
+        switch (typeSize) {
+        case 2: mesh.indexType = IndexType::UInt32; break;
+        case 4: mesh.indexType = IndexType::UInt32; break;
+        default: gsl_FailFast();
+        }
+
+        const auto target = gl::BufferTarget::eElementArrayBuffer;
+        const auto data = params.indexData->data;
+        const auto size = params.indexData->size;
+
+        gl::BufferId indexBuffer = createBuffer(target, data, size);
+        gl::bindBuffer(target, indexBuffer);
+    }
+
+    // cleanup the global state
+    gl::bindVertexArray({});
+    gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
+    gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, {});
+
+    for (const VertexAttrib& attrib : params.attribs) {
+        gl::disableVertexAttribArray(attrib.location);
+    }
+
+    return mesh;
+}
+
+gl::DrawElementsType toDrawElementsType(IndexType indexType) {
+    switch (indexType) {
+    case IndexType::UInt16: return gl::DrawElementsType::eUnsignedShort;
+    case IndexType::UInt32: return gl::DrawElementsType::eUnsignedInt;
+    }
 }
 
 class Renderer {
@@ -407,6 +593,7 @@ public:
             gl::uniformMatrix4fv(gl::getUniformLocation(prog, "mvp"), 1, GL_FALSE, mvp.data());
 
             const Mesh& mesh = meshes[item.meshIndex];
+            gsl_Expects(mesh.count > 0);
 
             // apply the texture
             gl::Texture texture = mesh.texture ? mesh.texture : dummyTexture;
@@ -417,8 +604,9 @@ public:
             // render the mesh
             gl::bindVertexArray(mesh.vao);
 
-            if (mesh.indexBuffer) {
-                gl::drawElements(mesh.primitive, mesh.count, gl::DrawElementsType::eUnsignedInt, nullptr);
+            if (mesh.indexType) {
+                const auto type = toDrawElementsType(mesh.indexType.value());
+                gl::drawElements(mesh.primitive, mesh.count, type, nullptr);
             }
             else {
                 gl::drawArrays(mesh.primitive, 0, mesh.count);
@@ -431,109 +619,6 @@ public:
     }
 
 private:
-    template<typename T>
-    gl::BufferId createBuffer(gl::BufferTarget target, std::span<T> values, gl::BufferUsage usage = gl::BufferUsage::eDynamicDraw) const {
-        gl::BufferId buffer = gl::createBuffers();
-
-        gl::bindBuffer(target, buffer);
-        gl::bufferData(target, sizeof(T) * values.size(), values.data(), usage);
-
-        gl::bindBuffer(target, {});
-
-        return buffer;
-    }
-
-    Mesh createMesh(const MeshData& data) const {
-        // TODO: Move these expects MeshData
-        gsl_Expects(!data.coords.empty());
-        gsl_Expects(data.colors.empty() || data.colors.size() == 1 || data.colors.size() == data.coords.size());
-        gsl_Expects(data.texCoords.empty() || data.texCoords.size() == 1 || data.texCoords.size() == data.coords.size());
-        
-        Mesh mesh;
-
-        mesh.primitive = gl::PrimitiveType::eTriangles;
-
-        mesh.coordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.coords });
-
-        // color buffer / attrib setup
-        xe::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
-        if (!data.colors.empty()) {
-            if (data.colors.size() == 1) {
-                color = data.colors[0];
-            }
-            else {
-                mesh.colorBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.colors });
-            }
-        }
-        
-        // texcoord buffer / attrib setup
-        xe::Vector2 texCoord = { 0.5f, 0.5f };
-        if (!data.texCoords.empty()) {
-            if (data.texCoords.size() == 1) {
-                texCoord = data.texCoords[0];
-            }
-            else {
-                mesh.texCoordBuffer = createBuffer(gl::BufferTarget::eArrayBuffer, std::span{ data.texCoords });
-            }
-        }
-
-        if (!data.indices.empty()) {
-            mesh.indexBuffer = createBuffer(gl::BufferTarget::eElementArrayBuffer, std::span{ data.indices });
-            mesh.count = data.indices.size();
-        }
-        else {
-            mesh.count = data.coords.size();
-        }
-
-        mesh.vao = gl::createVertexArrays();
-        gl::bindVertexArray(mesh.vao);
-
-        // coord buffer
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.coordBuffer);
-        gl::vertexAttribPointer(gl::AttribLocation(0), 3, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
-        gl::enableVertexAttribArray(gl::AttribLocation(0));
-
-        // color
-        if (mesh.colorBuffer) {
-            gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.colorBuffer);
-            gl::vertexAttribPointer(gl::AttribLocation(1), 4, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
-            gl::enableVertexAttribArray(gl::AttribLocation(1));
-        }
-        else {
-            gl::vertexAttrib4fv(gl::AttribLocation(1), color.data());
-            gl::disableVertexAttribArray(gl::AttribLocation(1));
-        }
-        
-        // texture coords
-        if (mesh.texCoordBuffer) {
-            gl::bindBuffer(gl::BufferTarget::eArrayBuffer, mesh.texCoordBuffer);
-            gl::vertexAttribPointer(gl::AttribLocation(2), 2, gl::VertexAttribPointerType::eFloat, GL_FALSE, 0, nullptr);
-            gl::enableVertexAttribArray(gl::AttribLocation(2));
-        }
-        else {
-            gl::vertexAttrib2fv(gl::AttribLocation(2), texCoord.data());
-            gl::disableVertexAttribArray(gl::AttribLocation(2));
-        }
-
-        // index buffer
-        gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, mesh.indexBuffer);
-
-        // cleanup the state
-        gl::bindVertexArray({});
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
-        gl::disableVertexAttribArray(gl::AttribLocation(0));
-
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
-        gl::disableVertexAttribArray(gl::AttribLocation(1));
-
-        gl::bindBuffer(gl::BufferTarget::eArrayBuffer, {});
-        gl::disableVertexAttribArray(gl::AttribLocation(2));
-
-        gl::bindBuffer(gl::BufferTarget::eElementArrayBuffer, {});
-
-        return mesh;
-    }
-    
     glaze::Unique<gl::Shader> compileShader(gl::ShaderType type, const char* src) {
         auto shader = glaze::makeUnique<gl::Shader>(type);
 
@@ -604,7 +689,7 @@ private:
 
 
 int main() {
-    auto contextExp = GraphicsContext::create("This is a test", 800, 600);
+    auto contextExp = GraphicsContext::create("This is a test", 2400, 1600);
 
     if (!contextExp) {
         std::cerr << contextExp.error().description << std::endl;
